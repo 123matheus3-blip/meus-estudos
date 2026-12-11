@@ -233,11 +233,27 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .tlist{padding-left:20px;font-size:17px;line-height:1.55}.tlist li{margin-bottom:8px}
 .tft{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
 .tft .btn{flex:1;max-width:220px;min-height:52px}
+.conta{position:fixed;inset:0;z-index:50;background-color:var(--bg);overflow:auto;display:none;padding:0 18px 40px}
+.conta.on{display:block}
+.cgift{background:var(--g);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:20px;display:grid;gap:2px}
+.cgift b{font-size:22px}.cgift span{font-size:15px;opacity:.95}
+.cmsg{color:var(--co);min-height:1.4em;font-weight:600;margin:12px 0}
+.plans{display:grid;gap:12px}
+.plan{position:relative;display:grid;gap:2px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;width:100%}
+.plan:first-child{border-color:var(--g);background:var(--soft)}
+.plan b{font-size:18px}.plan .pv{font-size:26px;font-weight:800;color:var(--g2)}.plan .pv small{font-size:15px;font-weight:600;color:var(--mut)}.plan>small{color:var(--mut);font-size:14px}
+.ptag{position:absolute;right:14px;top:14px;background:var(--g);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}
+.cst{border-radius:14px;padding:14px 16px;background:var(--soft);display:grid;gap:2px;margin-bottom:4px}.cst b{font-size:19px}.cst span{color:var(--mut)}
+.cst:not(.ok){background:color-mix(in srgb,var(--co) 12%,transparent)}
+.cban{display:grid;gap:2px;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 16px;margin:4px 0 14px;background:var(--soft);color:var(--ink)}
+.cban b{font-size:16px}.cban span{font-size:14px;color:var(--g2);font-weight:700}
+.cban.warn{background:color-mix(in srgb,var(--co) 14%,transparent)}.cban.warn span{color:var(--co)}
 .badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex:none}
 </style>
 <div class="ov" id="ov"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
 <div class="wz" id="wz"></div>
 <div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Tutorial"></div>
+<div class="conta" id="conta" role="dialog" aria-modal="true" aria-label="Sua conta"></div>
 <div class="wft" id="wft"></div>
 <div class="toast" id="toast"></div>
 
@@ -338,9 +354,9 @@ function put(d){docs.set(d.id,d);if(mode==='cloud'){chain[d.id]=(chain[d.id]||Pr
 function del(id){docs.delete(id);if(mode==='cloud'){chain[id]=(chain[id]||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>{})}else localSave()}
 let samp=null,sampReady=false;
 async function initStore(){
-  localLoad();samp=AI.key?makeSamp():null;sampReady=true;tts=makeTts();if(tts)tts.onState(s=>{ttsSt=s.state;if(tab==='aula')updPlayer()});assets=makeAssets();
+  await loadCfg();localLoad();samp=AI.key?makeSamp():null;sampReady=true;tts=makeTts();if(tts)tts.onState(s=>{ttsSt=s.state;if(tab==='aula')updPlayer()});assets=makeAssets();
   $('#sync').textContent='';render();loadFeed();
-  if(!concursos().length)openWiz();else if(!ls.get('me_tour_done',0))setTimeout(openTour,800);
+  if(cobrando()&&!CONTA.token)openConta();else{iniciarApp();refreshConta();voltaPagamento()}
 }
 
 /* ---------- estado ---------- */
@@ -353,7 +369,7 @@ const disOf=(c,id)=>c.dis.find(d=>d.id===id);
 const ativos=c=>c.dis.filter(d=>d.ativo!==false);
 const label=c=>c.nome+(c.cargo?' — '+c.cargo:'')+(c.ano?` (${c.ano})`:'');
 function setActive(id){activeId=id;ls.set('me_active',id);render()}
-function setTab(t){tab=t;if(['inicio','edital','estudo','plano','questoes','revisoes','planos','estatisticas','historico','aulas','simulados','taf','flash','redacao','conquistas','backup','editais','config'].includes(t))ls.set('me_tab',t);render();scrollTo(0,0)}
+function setTab(t){tab=t;if(['inicio','edital','estudo','plano','questoes','revisoes','planos','estatisticas','historico','aulas','simulados','taf','flash','redacao','conquistas','backup','editais','config','assinatura'].includes(t))ls.set('me_tab',t);render();scrollTo(0,0)}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2300)}
 function minsSince(c,ts){const r={};for(const s of sessoes(c.id))if(s.ts>=ts)r[s.did]=(r[s.did]||0)+s.min;return r}
 function reviews(c){const out=[];for(const s of sessoes(c.id)){if(s.tipo!=='teoria')continue;for(const n of [1,7,30]){if(s.revs&&s.revs[n])continue;out.push({s,n,due:addD(s.data,n)})}}return out.sort((a,b)=>a.due<b.due?-1:1)}
@@ -385,11 +401,12 @@ function psel(c,lab=true){return `<div class="psel">${lab?'<label for="pSel">Meu
 /* ---------- render ---------- */
 function render(){
   const c=act();
-  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab||(b.dataset.tab==='mais'&&['questoes','revisoes','planos','estatisticas','historico','aulas','aula','simulados','taf','flash','redacao','conquistas','backup','editais','config'].includes(tab))));
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab||(b.dataset.tab==='mais'&&['questoes','revisoes','planos','estatisticas','historico','aulas','aula','simulados','taf','flash','redacao','conquistas','backup','editais','config','assinatura'].includes(tab))));
   if(mode==='loading'){$('#view').innerHTML='<div class="empty"><div class="spin"></div>Carregando seus estudos…</div>';return}
+  if(c&&PREMIUM.includes(tab)&&!isPremium()){$('#view').innerHTML=vBloq(c);return}
   if(!c){$('#view').innerHTML=`<div class="card empty"><h2 style="color:var(--ink)">Vamos montar seu plano de estudos</h2><p>Escolha o concurso, conte sua rotina e o app organiza edital, ciclo e revisões para você.</p><button class="btn" data-a="novoPlano">Começar</button></div>`;return}
-  const V={config:vConfig,editais:vEditais,simulados:vSimulados,taf:vTaf,flash:vFlash,redacao:vRedacao,conquistas:vConq,backup:vBackup,aulas:vAulas,aula:vAula,inicio:vInicio,edital:vEdital,estudo:vEstudo,plano:vPlano,questoes:vQuestoes,revisoes:vRevisoes,planos:vPlanos,estatisticas:vEstat,historico:vHist};
-  $('#view').innerHTML=(V[tab]||vInicio)(c);
+  const V={assinatura:vAssinatura,config:vConfig,editais:vEditais,simulados:vSimulados,taf:vTaf,flash:vFlash,redacao:vRedacao,conquistas:vConq,backup:vBackup,aulas:vAulas,aula:vAula,inicio:vInicio,edital:vEdital,estudo:vEstudo,plano:vPlano,questoes:vQuestoes,revisoes:vRevisoes,planos:vPlanos,estatisticas:vEstat,historico:vHist};
+  $('#view').innerHTML=(tab==='inicio'?bannerConta():'')+(V[tab]||vInicio)(c);
   if(tab==='estudo')tick();
 }
 const backBtn=`<button class="back" data-a="verMais"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 6l-6 6 6 6"/></svg>Ver mais</button>`;
@@ -832,7 +849,8 @@ function close(){$('#ov').classList.remove('on')}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 const ICO={q:'<path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 18.5v.5"/><rect x="3" y="3" width="18" height="18" rx="4"/>',r:'<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9M20 4v5h-5"/>',p:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',e:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',h:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',g:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',u:'<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17v.5"/>',n:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 9h5M8 13h8M8 17h8"/>',s:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 12l2 2 4-4"/>',f:'<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',w:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',t:'<circle cx="14" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M10 15l1-6 4 2 3 3M11 9l-4 1-2 3"/>',m:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',b:'<path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',a:'<path d="M2 5c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v14c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z"/><path d="M12 6v14"/>'};
-function verMais(){modal(`${[['editais','Editais','n'],['aulas','Aulas','a'],['questoes','Questões','q'],['simulados','Simulados','s'],['flash','Flashcards','f'],['redacao','Redação','w'],['taf','Treino do TAF','t'],['revisoes','Revisões','r'],['planos','Planos de Estudo','p'],['estatisticas','Estatísticas','e'],['historico','Histórico','h'],['conquistas','Conquistas','m'],['backup','Cópia de segurança','b'],['config','Configurações','g'],['tutorial','Tutorial','u']].map(([t,n,i])=>`<button class="mi" data-a="ir" data-id="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${ICO[i]}</svg><span class="sp">${n}</span>${t==='editais'&&feedItems().some(isNew)?'<span class="chip co">Novidade</span>':''}</button>`).join('')}<button class="btn ghost" style="width:100%;margin-top:16px" data-a="close">Fechar</button>`)}
+ICO.k='<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>';
+function verMais(){modal(`${[...(cobrando()?[['assinatura','Minha assinatura','k']]:[]),['editais','Editais','n'],['aulas','Aulas','a'],['questoes','Questões','q'],['simulados','Simulados','s'],['flash','Flashcards','f'],['redacao','Redação','w'],['taf','Treino do TAF','t'],['revisoes','Revisões','r'],['planos','Planos de Estudo','p'],['estatisticas','Estatísticas','e'],['historico','Histórico','h'],['conquistas','Conquistas','m'],['backup','Cópia de segurança','b'],['config','Configurações','g'],['tutorial','Tutorial','u']].map(([t,n,i])=>`<button class="mi" data-a="ir" data-id="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${ICO[i]}</svg><span class="sp">${n}</span>${t==='editais'&&feedItems().some(isNew)?'<span class="chip co">Novidade</span>':''}${PREMIUM.includes(t)&&!isPremium()?'<span class="chip">Premium</span>':''}${t==='assinatura'&&situacao()==='teste'?`<span class="chip">${diasAte(CONTA.st.testeAte)} dias grátis</span>`:''}</button>`).join('')}<button class="btn ghost" style="width:100%;margin-top:16px" data-a="close">Fechar</button>`)}
 let formState={};
 function formSes(c,pre,ms){const d=disOf(c,pre.did)||c.dis[0];
   return `<label class="f" for="sDis" style="margin-top:0">Disciplina</label><select class="in" id="sDis">${c.dis.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>
@@ -997,6 +1015,92 @@ function rTour(){const s=TOUR[tourI],n=TOUR.length,ind=typeof AI!=='undefined';
 $('#tour').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;if(a==='next')tourI=Math.min(TOUR.length-1,tourI+1);else if(a==='prev')tourI=Math.max(0,tourI-1);else{closeTour();return}rTour()});
 addEventListener('keydown',e=>{if(tourI<0)return;if(e.key==='ArrowRight'&&tourI<TOUR.length-1){tourI++;rTour()}else if(e.key==='ArrowLeft'&&tourI>0){tourI--;rTour()}else if(e.key==='Escape')closeTour()});
 
+/* ---------- conta e assinatura ---------- */
+let CFG={api:''};
+const CONTA={token:ls.get('me_token',''),st:ls.get('me_status',null)};
+const PREMIUM=['aulas','aula','questoes','simulados','flash','redacao'];
+const PNOME={aulas:'Aulas',aula:'Aulas',questoes:'Questões',simulados:'Simulados',flash:'Flashcards',redacao:'Redação'};
+async function loadCfg(){try{CFG=await(await fetch('config.json',{cache:'no-store'})).json()||{api:''}}catch(e){CFG=ls.get('me_cfg',{api:''})}if(CFG&&CFG.api)ls.set('me_cfg',CFG)}
+const cobrando=()=>!!(CFG&&CFG.api);
+function isPremium(){if(!cobrando())return true;const s=CONTA.st;if(!s)return false;const n=Date.now();return(s.pagoAte||0)>n||(s.testeAte||0)>n}
+const diasAte=t=>Math.max(0,Math.ceil((t-Date.now())/864e5));
+const dataBr=t=>new Date(t).toLocaleDateString('pt-BR');
+function situacao(){const s=CONTA.st;if(!s)return'';const n=Date.now();return(s.pagoAte||0)>n?'assinante':(s.testeAte||0)>n?'teste':'gratis'}
+async function api(path,body){
+  const r=await fetch(CFG.api.replace(/\/+$/,'')+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(CONTA.token?{Authorization:'Bearer '+CONTA.token}:{})},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));
+  if(r.status===401&&CONTA.token&&path!=='/entrar'){sair(true);throw new Error(d.erro||'Sessão expirada')}
+  if(!r.ok)throw new Error(d.erro||'Não consegui falar com o servidor.');return d}
+function setSt(s){CONTA.st=s;ls.set('me_status',s)}
+async function refreshConta(){if(!cobrando()||!CONTA.token)return;try{const d=await api('/conta');setSt(d.status);render()}catch(e){}}
+function sair(exp){CONTA.token='';ls.set('me_token','');setSt(null);openConta(exp?'Sua sessão expirou. Entre de novo.':'')}
+function iniciarApp(){if(!concursos().length)openWiz();else if(!ls.get('me_tour_done',0))setTimeout(openTour,800)}
+async function voltaPagamento(){
+  const q=new URLSearchParams(location.search),pid=q.get('payment_id')||q.get('collection_id'),st=q.get('status')||q.get('collection_status');
+  if(!q.has('pagamento'))return;history.replaceState(null,'',location.pathname);
+  if(!cobrando()||!CONTA.token)return;
+  if(st==='rejected'||st==='null'||!pid){toast('O pagamento não foi concluído. Você pode tentar de novo.');return}
+  try{const d=await api('/confirmar',{pagamento:pid});setSt(d.status);render();
+    if(situacao()==='assinante'){toast('Assinatura ativada! Bons estudos 🎉');setTab('assinatura')}
+    else toast('Pagamento em análise. Assim que for aprovado, o acesso é liberado sozinho.')}catch(e){toast(e.message)}
+}
+
+/* tela de cadastro / entrada */
+const CM={modo:'cadastro',msg:'',busy:false};
+function openConta(msg){CM.msg=msg||'';CM.busy=false;close();$('#conta').classList.add('on');document.body.style.overflow='hidden';rConta()}
+function closeConta(){$('#conta').classList.remove('on');document.body.style.overflow=''}
+function rConta(){const cad=CM.modo==='cadastro';
+  $('#conta').innerHTML=`<div class="wrap" style="max-width:460px;padding-top:calc(34px + env(safe-area-inset-top))">
+  <div class="brand" style="justify-content:center;font-size:30px;margin-bottom:22px"><i style="width:46px;height:46px;border-radius:13px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="m8 12 2.5 2.5L15 10"/></svg></i>Meus Estudos</div>
+  ${cad?`<div class="cgift"><b>30 dias grátis</b><span>Tudo liberado: aulas, questões, simulados e flashcards. Sem cartão.</span></div><h1 class="wq">Crie sua conta</h1>`:`<h1 class="wq">Entrar na sua conta</h1><p class="wd">Use o e-mail e a senha do seu cadastro.</p>`}
+  <form id="cForm" novalidate>
+  <label class="f" for="cEmail">E-mail</label><input class="in" id="cEmail" type="email" autocomplete="email" inputmode="email" required>
+  <label class="f" for="cSenha">Senha${cad?' (mínimo 6 caracteres)':''}</label><input class="in" id="cSenha" type="password" autocomplete="${cad?'new-password':'current-password'}" minlength="6" required>
+  <p class="cmsg" id="cMsg" role="alert">${esc(CM.msg)}</p>
+  <button class="btn" type="submit" style="width:100%;min-height:52px;font-size:17px" ${CM.busy?'disabled':''}>${CM.busy?'Aguarde…':cad?'Criar conta e começar':'Entrar'}</button>
+  </form>
+  <button class="btn ghost" data-c="modo" style="width:100%;margin-top:10px">${cad?'Já tenho conta — Entrar':'Não tenho conta — Criar agora'}</button>
+  ${cad?'<p class="mut" style="text-align:center;font-size:13px">Depois do teste: R$ 14,99 por mês ou R$ 109,99 por ano. Se não assinar, continua usando o plano grátis.</p>':''}
+  </div>`;
+  setTimeout(()=>{const e=$('#cEmail');if(e&&!e.value)e.focus()},50)}
+async function enviarConta(){
+  const email=$('#cEmail').value.trim(),senha=$('#cSenha').value,cad=CM.modo==='cadastro',m=$('#cMsg');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){m.textContent='Digite um e-mail válido.';return}
+  if(senha.length<6){m.textContent='A senha precisa ter pelo menos 6 caracteres.';return}
+  const b=$('#cForm .btn');b.disabled=true;b.textContent='Aguarde…';m.textContent='';
+  try{const d=await api(cad?'/cadastro':'/entrar',{email,senha});CONTA.token=d.token;ls.set('me_token',d.token);setSt(d.status);closeConta();render();
+    toast(cad?'Conta criada! Seu teste de 30 dias começou.':'Bem-vindo de volta!');iniciarApp()}
+  catch(e){m.textContent=e.message==='Failed to fetch'?'Sem conexão com a internet. Tente de novo.':e.message;b.disabled=false;b.textContent=cad?'Criar conta e começar':'Entrar'}}
+document.addEventListener('submit',e=>{if(e.target.id==='cForm'){e.preventDefault();enviarConta()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;e.preventDefault();if(b.dataset.c==='modo'){CM.modo=CM.modo==='cadastro'?'entrar':'cadastro';CM.msg='';rConta()}});
+
+/* assinatura */
+function planosHtml(){return `<div class="plans">
+  <button class="plan" data-a="assinar" data-id="anual"><span class="ptag">Mais vantajoso</span><b>Anual</b><span class="pv">R$ 109,99<small>/ano</small></span><small>Sai por R$ 9,17 por mês. Economize R$ 69,89 (39%).</small></button>
+  <button class="plan" data-a="assinar" data-id="mensal"><b>Mensal</b><span class="pv">R$ 14,99<small>/mês</small></span><small>Pague mês a mês.</small></button></div>
+  <p class="mut" style="font-size:13px;margin:10px 0 0">Pagamento seguro pelo Mercado Pago, com Pix ou cartão. A assinatura não renova sozinha: o app avisa quando estiver perto de vencer.</p>`}
+function vBloq(c){const s=situacao(),n=PNOME[tab]||'Este recurso';return `<h1 class="pt">${esc(n)}</h1>
+  <section class="card" style="text-align:center"><div class="tbig" style="width:90px;height:90px;border-radius:24px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <h2 style="margin-top:14px">${esc(n)} faz parte do Premium</h2><p class="mut">${s==='gratis'?'Seu teste grátis de 30 dias terminou. ':''}Assine para liberar aulas, questões, simulados, flashcards e redação.</p></section>
+  ${CONTA.token?`<section class="card">${planosHtml()}</section>`:`<button class="btn" style="width:100%" data-a="entrarConta">Entrar na minha conta</button>`}
+  <section class="card"><h2>Continua grátis</h2><p class="mut" style="margin:0">Cronômetro, plano e ciclo de estudos, edital, revisões, TAF, estatísticas, histórico e acompanhamento de editais.</p></section>`}
+function vAssinatura(){const s=CONTA.st,si=situacao();
+  const topo=!CONTA.token?`<p class="mut">Você não entrou na sua conta.</p><button class="btn" data-a="entrarConta">Entrar</button>`
+   :si==='assinante'?`<div class="cst ok"><b>Premium ativo</b><span>Plano ${s.plano==='anual'?'anual':'mensal'} · válido até ${dataBr(s.pagoAte)} (${diasAte(s.pagoAte)} dias)</span></div>`
+   :si==='teste'?`<div class="cst ok"><b>Teste grátis</b><span>Faltam ${diasAte(s.testeAte)} dias · termina em ${dataBr(s.testeAte)}</span></div>`
+   :`<div class="cst"><b>Plano grátis</b><span>Seu teste terminou. Assine para liberar tudo de novo.</span></div>`;
+  return backBtn+`<h1 class="pt">Minha assinatura</h1>
+  <section class="card">${s?`<p class="mut" style="margin-top:0">${esc(s.email)}</p>`:''}${topo}</section>
+  ${CONTA.token?`<section class="card"><h2>${si==='assinante'?'Renovar ou estender':'Assinar o Premium'}</h2>${si==='assinante'?'<p class="mut" style="margin-top:-4px">Os dias comprados agora são somados ao que você já tem.</p>':si==='teste'?'<p class="mut" style="margin-top:-4px">Se assinar agora, você não perde os dias que faltam do teste.</p>':''}${planosHtml()}</section>
+  <section class="card"><h2>O que o Premium libera</h2><ul class="tlist" style="font-size:16px;margin:0"><li>251 aulas prontas com áudio</li><li>Banco de questões no estilo das bancas e caderno de erros</li><li>Simulados cronometrados</li><li>Flashcards e redação</li></ul></section>
+  <button class="btn ghost" style="width:100%;color:var(--co)" data-a="sairConta">Sair da conta</button>`:''}`}
+function bannerConta(){if(!cobrando()||!CONTA.st)return'';const s=CONTA.st,si=situacao();
+  if(si==='teste'){const d=diasAte(s.testeAte);return `<button class="cban${d<=5?' warn':''}" data-a="tab" data-id="assinatura"><b>Teste grátis: ${d===1?'falta 1 dia':`faltam ${d} dias`}</b><span>${d<=5?'Assine para não perder aulas e questões':'Ver planos'}</span></button>`}
+  if(si==='gratis')return `<button class="cban warn" data-a="tab" data-id="assinatura"><b>Seu teste grátis terminou</b><span>Assine e libere aulas, questões e simulados</span></button>`;
+  const d=diasAte(s.pagoAte);if(d<=5)return `<button class="cban warn" data-a="tab" data-id="assinatura"><b>Sua assinatura vence em ${d===1?'1 dia':d+' dias'}</b><span>Renove para não perder o acesso</span></button>`;return''}
+async function assinar(plano,b){if(!CONTA.token){openConta();return}const t=b.innerHTML;b.disabled=true;b.innerHTML='<b>Abrindo o pagamento…</b>';
+  try{const d=await api('/assinar',{plano});location.href=d.link}catch(e){toast(e.message==='Failed to fetch'?'Sem conexão com a internet.':e.message);b.disabled=false;b.innerHTML=t}}
+
 /* ---------- ações ---------- */
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='rTema'||t.id==='rTxt'){rd[t.id==='rTema'?'tema':'texto']=t.value;ls.set('me_red',rd);const k=$('#rCount');if(k)k.textContent=words(rd.texto)+' palavras · cerca de '+Math.ceil(rd.texto.length/70)+' linhas'}});
 document.addEventListener('change',e=>{const c=act(),t=e.target;if(!c||t.closest('#wz'))return;
@@ -1014,7 +1118,7 @@ document.addEventListener('change',e=>{const c=act(),t=e.target;if(!c||t.closest
   if(t.dataset.a==='topOk'){const d=disOf(c,t.dataset.id),x=d.top.find(y=>y.id===t.dataset.n);x.ok=t.checked;put(c);render()}
 });
 document.addEventListener('click',e=>{
-  if(e.target.closest('#wz,#wft'))return;
+  if(e.target.closest('#wz,#wft,#conta'))return;
   const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab==='mais'){verMais();return}setTab(tb.dataset.tab);return}
   const b=e.target.closest('[data-a]');if(!b||b.type==='checkbox'||b.disabled||b.tagName==='LABEL')return;
   const a=b.dataset.a,id=b.dataset.id,n=b.dataset.n,c=act();e.preventDefault();
@@ -1022,6 +1126,9 @@ document.addEventListener('click',e=>{
     case 'close':close();break;
     case 'tab':setTab(id);break;
     case 'verMais':verMais();break;
+    case 'assinar':assinar(id,b);break;
+    case 'entrarConta':CM.modo='entrar';openConta();break;
+    case 'sairConta':confirmBox('Sair da conta neste aparelho? Seus estudos salvos continuam aqui.',()=>sair(),'Sim, sair');break;
     case 'ir':close();if(id==='tutorial'){openTour();break}setTab(id);break;
     case 'novoPlano':openWiz();break;
     case 'abrir':setActive(id);break;
