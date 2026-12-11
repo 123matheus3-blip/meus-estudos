@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meus Estudos</title>
+<meta name="claude:search" content="Aplicativo de planejamento de estudos para concursos públicos, OAB e ENEM, parecido com planners como Estudei. Um passo a passo monta o plano com edital, rotina e prioridades; depois há edital verticalizado, cronômetro, timer e pomodoro, ciclo de estudos em gráfico de rosca, revisões, questões no estilo das bancas e estatísticas. Visual claro em verde menta com cartões arredondados.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#00cc9a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amigável, motivador, organizado — app de concurseiro
+   IDEA: um caderno de planejamento que se monta sozinho a partir do edital
+   PICTURE: o ciclo em rosca, o botão de play grande, o passo a passo do plano
+   COLOUR+TYPE: fundo cinza-claro com ícones de estudo, verde menta, títulos verde-petróleo; Nunito Sans
+   LAYOUT: coluna única mobile, cartões brancos, barra de abas embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f5,#0d1412);--card:light-dark(#fff,#151e1b);--ink:light-dark(#1f2328,#e9efed);--mut:light-dark(#6b7280,#98a6a1);--line:light-dark(#e2e5e7,#26332f);--g:#00cc9a;--g2:light-dark(#0a6b66,#3fe0b5);--co:#e5533d;--soft:light-dark(#e6fbf3,#12312a);--dk:#1d2a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke='%230a8f74' stroke-opacity='.06' stroke-width='3'%3E%3Crect x='20' y='30' width='60' height='50' rx='6'/%3E%3Cpath d='M20 45h60M35 22v14M65 22v14'/%3E%3Ccircle cx='190' cy='70' r='30'/%3E%3Cpath d='M190 52v18l12 8M182 34h16'/%3E%3Cpath d='M40 180c20-12 40-12 50 0v40c-10-12-30-12-50 0zM90 180c10-12 30-12 50 0v40c-20-12-40-12-50 0z'/%3E%3Cpath d='M180 230v-30M200 230v-50M220 230v-20'/%3E%3C/svg%3E");color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-weight:800;line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 4px}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:var(--ink);flex:1}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--g);display:grid;place-items:center;color:#fff}
+.ib{width:46px;height:46px;border-radius:50%;border:0;background:var(--g);color:#fff;display:grid;place-items:center;flex:none}
+.sync{font-size:13px;color:var(--mut);text-align:center;padding:2px 16px 0}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="m8 12 2.5 2.5L15 10"/></svg></i>Meus Estudos</div>
+  <button class="ib" data-a="novoPlano" aria-label="Novo plano de estudo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></header>
+<div class="sync" id="sync"></div>
+
+<style>
+main{padding-top:10px}
+.pt{color:var(--g2);font-size:clamp(30px,8vw,40px);text-align:center;margin:10px 0 14px}
+.psel{margin:0 4px 16px}
+.psel label{display:block;color:var(--g);font-weight:800;font-size:14px;letter-spacing:.02em;text-transform:uppercase}
+.psel select{width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;font-size:20px;padding:6px 0 8px;color:var(--mut);border-radius:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.mut{color:var(--mut);font-size:14px}.ctr{text-align:center}
+.btn{min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.02em;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.alt{background:var(--soft);color:var(--g2)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn.dk{background:var(--g2);color:#fff}
+.bar{height:12px;border-radius:8px;background:var(--soft);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:8px;background:var(--g);transition:width .4s}
+.bar b{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:800}
+.chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--g);color:var(--g2);font-weight:700;white-space:nowrap}
+.chip.co{border-color:var(--co);color:var(--co)}
+.li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.tag{width:6px;align-self:stretch;border-radius:4px;flex:none;min-height:36px}
+.empty{text-align:center;padding:26px 10px;color:var(--mut)}
+.hs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin-bottom:14px}
+.hs>.card{flex:0 0 min(78%,280px);scroll-snap-align:start;margin:0;text-align:center}
+.hs h3{font-size:20px;margin-bottom:6px}
+.big{font-size:28px;color:var(--mut);font-weight:600}
+</style>
+<main class="wrap" id="view"></main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px}
+.nav button{position:relative;background:none;border:0;min-height:68px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap}
+.nav button[aria-current=true]{color:var(--g)}
+.nav button[aria-current=true]::after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:5px;border-radius:5px 5px 0 0;background:var(--g)}
+.nav svg{width:26px;height:26px}
+</style>
+<nav class="nav"><div class="wrap" id="nav">
+  <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>Início</button>
+  <button data-tab="edital"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2h7l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 1.5V8h4.5zM4 6v14a2 2 0 0 0 2 2h10v-1.5H6a.5.5 0 0 1-.5-.5V6z"/></svg>Edital</button>
+  <button data-tab="estudo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg>Estudo</button>
+  <button data-tab="plano"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v10h14V9zm2 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zm-8 4h2v2H7zm4 0h2v2h-2z"/></svg>Planejamento</button>
+  <button data-tab="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 20V4M3 7l3-3 3 3M12 6h9M12 11h7M12 16h5"/></svg>Ver mais</button>
+</div></nav>
+
+<style>
+.clock{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-weight:800;font-size:clamp(50px,15vw,76px);text-align:center;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1}
+.play{width:150px;height:150px;border-radius:50%;border:0;background:var(--g);color:#fff;display:grid;place-items:center;margin:18px auto 22px;box-shadow:0 8px 24px color-mix(in srgb,var(--g) 35%,transparent)}
+.play.run{background:var(--co)}
+.modes{display:flex;gap:10px;justify-content:center;margin:20px 0 6px;flex-wrap:wrap}
+.modes button{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;text-transform:uppercase;color:var(--mut)}
+.modes button[aria-pressed=true]{background:var(--g2);color:#fff;border-color:var(--g2)}
+.subt{display:grid;grid-template-columns:1fr 1fr;margin-bottom:18px}
+.subt button{background:none;border:0;border-bottom:3px solid transparent;padding:10px;font-size:20px;font-weight:600;color:var(--mut)}
+.subt button[aria-pressed=true]{color:var(--ink);border-color:#e6cf20}
+.sect{font-weight:800;text-transform:uppercase;font-size:17px;border-bottom:2px solid var(--ink);padding-bottom:4px;margin:24px 0 12px}
+label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+.in{width:100%;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px}
+textarea.in{min-height:110px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;min-height:40px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--g2);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tp{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.tp input{width:22px;height:22px;accent-color:var(--g);flex:none}
+.tp.ok span{text-decoration:line-through;color:var(--mut)}
+.qs{display:flex;gap:14px;align-items:center;font-size:14px;color:var(--mut)}
+.link{background:none;border:0;color:var(--mut);font-weight:800;text-transform:uppercase;display:block;margin:14px auto 0;font-size:15px}
+.link b{color:var(--g)}
+.days{display:flex;gap:6px;align-items:flex-end;height:140px}
+.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.days i{display:block;width:100%;background:var(--g);border-radius:6px 6px 2px 2px;min-height:2px}
+.days span{font-size:11px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut)}
+td.n,th.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+.desafio{background:linear-gradient(135deg,#1d2a3a 30%,#16524c);color:#fff;border:0;text-align:center}
+.desafio .ds{display:flex;align-items:center;justify-content:space-between;margin:14px 0 4px}
+.desafio .ds span{width:40px;height:40px;border-radius:50%;border:2px solid #6b7a8c;display:grid;place-items:center;font-weight:700;color:#c3ccd6;flex:none;position:relative;z-index:1;background:#1f2f3e}
+.desafio .ds span.ok{background:var(--g);border-color:var(--g);color:#fff}
+.desafio .ds span.hj{border-color:#f5b400;color:#fff;border-width:3px}
+.desafio .ds i{flex:1;height:2px;background:#4a5a6c}
+.opt{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;min-height:44px}
+.opt .lt{font-weight:800;color:var(--g2);flex:none;width:20px}
+.opt.cert{border-color:#1fae7a;background:color-mix(in srgb,#1fae7a 14%,var(--card))}
+.opt.err{border-color:var(--co);background:color-mix(in srgb,var(--co) 14%,var(--card))}
+.opt:disabled{cursor:default;color:inherit}
+.com{background:var(--soft);border-radius:12px;padding:12px;font-size:15px;margin-top:4px}
+.spin{width:28px;height:28px;border:3px solid var(--soft);border-top-color:var(--g);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.donut{max-width:340px;margin:0 auto}
+.aula h3{font-size:20px;margin:22px 0 8px;color:var(--g2)}
+.aula p{margin:0 0 12px;font-size:17px;line-height:1.65}
+.aula ul{margin:0 0 12px;padding-left:22px;font-size:17px;line-height:1.6}
+.aula .box{background:var(--soft);border-radius:14px;padding:14px 16px;margin:14px 0}
+.aula .warn{background:color-mix(in srgb,#f5b400 14%,var(--card));border-radius:14px;padding:14px 16px;margin:14px 0}
+.player{position:sticky;top:8px;z-index:3;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.tpa{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 0;font-size:16px}
+.ics{display:flex;gap:6px;flex:none}
+.ics span{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--g2)}
+.back{background:none;border:0;color:var(--g);font-weight:800;display:flex;align-items:center;gap:6px;padding:8px 0;font-size:16px}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.md{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom))}
+.md .grab{width:44px;height:5px;border-radius:4px;background:var(--line);margin:0 auto 14px}
+@media(min-width:600px){.ov{align-items:center}.md{border-radius:24px}}
+.md h2{font-size:22px;margin-bottom:6px}
+.mi{display:flex;align-items:center;gap:18px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 6px;font-size:19px;font-weight:600;text-align:left}
+.mi svg{width:30px;height:30px;color:var(--g);flex:none}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+/* passo a passo */
+.wz{position:fixed;inset:0;z-index:40;background:inherit;background-color:var(--bg);overflow:auto;display:none;padding-bottom:110px}
+.wz.on{display:block}
+.wz .wrap{max-width:640px}
+.wtop{display:flex;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
+.wtop .brand{justify-content:center;flex:1;font-size:24px}
+.wtop button{width:44px;height:44px;border:0;background:none;color:var(--g)}
+.wst{font-size:14px;color:var(--mut);margin:4px 0 8px}
+.wpg{display:flex;gap:8px;margin-bottom:18px}
+.wpg span{flex:1;height:6px;border-radius:4px;background:var(--line);overflow:hidden}
+.wpg span i{display:block;height:100%;background:var(--g)}
+.prev{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:20px}
+.prev summary{list-style:none;display:flex;align-items:center;padding:14px 18px;cursor:pointer}
+.prev summary::-webkit-details-marker{display:none}
+.prev small{display:block;color:var(--mut);text-transform:uppercase;font-size:12px;letter-spacing:.02em}
+.prev b{font-size:18px}
+.prev ul{margin:0;padding:0 18px 14px;list-style:none}
+.prev li{display:flex;gap:10px;padding:5px 0;font-size:15px}
+.prev li span{color:var(--mut);width:9em;flex:none}
+.wq{font-size:clamp(24px,6.5vw,30px);margin-bottom:8px}
+.wd{color:var(--mut);font-size:17px;margin:0 0 20px}
+.wl{font-weight:700;font-size:18px;margin:22px 0 10px}
+.oc{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;position:relative}
+.oc[aria-pressed=true],.oc.on{border:2px solid var(--g);background:var(--soft);padding:15px 17px}
+.oc b{display:block;font-size:18px;padding-right:40px}
+.oc small{display:block;color:var(--mut);font-size:15px;margin-top:2px;padding-right:40px}
+.oc .rd{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:3px solid var(--g)}
+.oc[aria-pressed=true] .rd{box-shadow:inset 0 0 0 5px var(--card);background:var(--g)}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.pill[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.info{background:var(--soft);border-radius:16px;padding:14px 16px;display:flex;gap:10px;font-size:15px;margin-bottom:16px}
+.step{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px}
+.step button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--g2);font-size:26px}
+.step b{font-size:24px;min-width:7em;text-align:center}
+.ck{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;font-size:18px}
+.ck .bx{width:26px;height:26px;border-radius:5px;border:2.5px solid var(--g);flex:none;display:grid;place-items:center;color:#fff}
+.ck[aria-pressed=true]{border:2px solid var(--g);background:var(--soft);padding:13px 15px}
+.ck[aria-pressed=true] .bx{background:var(--g)}
+.lv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.lv h4{margin:0 0 14px;font-size:19px;display:flex;gap:10px;align-items:center}
+.lv .sc{display:flex;align-items:center}
+.lv .sc button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);flex:none;display:grid;place-items:center;color:#fff;padding:0}
+.lv .sc button[aria-pressed=true]{background:var(--g);border-color:var(--g)}
+.lv .sc i{flex:1;height:2px;background:var(--line)}
+.lv .lb{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:8px}
+.lv .lb b{color:var(--ink);font-weight:600}
+.wft{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-top:1px solid var(--line);padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:none;justify-content:center}
+.wz.on~.wft.on{display:flex}
+.wft .btn{width:min(100%,380px);min-height:52px;font-size:17px}
+.load{min-height:100vh;display:grid;place-content:center;justify-items:center;padding:30px 18px;text-align:center}
+.load ul{list-style:none;padding:0;margin:26px 0 0;text-align:left;width:min(100%,420px)}
+.load li{display:flex;gap:12px;align-items:center;padding:6px 0;font-size:17px}
+.load li i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:#fff}
+.load li.ok i{background:var(--g);border-color:var(--g)}
+.load li.ok span{text-decoration:line-through;color:var(--mut)}
+.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex:none}
+</style>
+<div class="ov" id="ov"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div class="wz" id="wz"></div>
+<div class="wft" id="wft"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pdate=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pdate(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const fmtH=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return `${pad(h)}h${pad(r)}min`};
+const fmtS=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?pad(r):''}`:`${r}min`};
+const fmtD=s=>pdate(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+const fmtBR=s=>pdate(s).toLocaleDateString('pt-BR');
+const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const COLORS=['#f28b7d','#7fcf7c','#8db4dc','#f5b58a','#e3cf6e','#a98fe0','#ee97c2','#6fc9d6','#a6a6a6','#8fd3a0','#ffbf66','#97a6e8','#d9a37f','#7ad3b4','#c7d36b'];
+const TIPOS={teoria:'Teoria',questoes:'Questões',revisao:'Revisão'};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- assuntos ---------- */
+const LIB={
+port:'Compreensão e interpretação de textos|Tipologia e gêneros textuais|Ortografia oficial|Acentuação gráfica|Classes de palavras|Emprego do sinal indicativo de crase|Sintaxe da oração e do período|Pontuação|Concordância nominal e verbal|Regência nominal e verbal|Significação das palavras|Colocação pronominal|Coesão e coerência textual|Redação oficial — noções',
+mat:'Conjuntos numéricos e operações|MMC e MDC|Frações e números decimais|Razão e proporção|Regra de três simples e composta|Porcentagem|Juros simples e compostos|Equações e inequações de 1º grau|Equações de 2º grau|Sistemas lineares|Funções de 1º e 2º grau|Função exponencial e logarítmica|Progressões aritmética e geométrica|Análise combinatória|Probabilidade|Geometria plana: áreas e perímetros|Geometria espacial: volumes|Estatística básica: média, moda e mediana',
+rl:'Proposições e conectivos lógicos|Tabela-verdade|Equivalências e negações|Argumentação e silogismos|Diagramas lógicos|Sequências e padrões|Análise combinatória|Probabilidade|Problemas de raciocínio verbal e numérico',
+histbr:'Brasil Colônia: economia e sociedade|Escravidão e resistência negra|Ciclo do ouro e mineração|Processo de Independência|Primeiro Reinado e Período Regencial|Segundo Reinado|Abolição e Proclamação da República|República Velha|Era Vargas|República de 1946 a 1964|Ditadura Militar|Redemocratização e Constituição de 1988|Brasil contemporâneo',
+geobr:'Formação territorial e divisão regional|Relevo, clima e vegetação|Hidrografia e bacias hidrográficas|Domínios morfoclimáticos|População: crescimento, distribuição e migrações|Urbanização brasileira|Agropecuária e questão agrária|Industrialização|Fontes de energia|Transportes e logística|Questões ambientais',
+bahia:'Bahia colonial e Salvador como capital|Economia açucareira no Recôncavo|Independência da Bahia (2 de Julho)|Conjuração Baiana, Sabinada e Revolta dos Malês|Guerra de Canudos|Bahia republicana|Territórios de identidade e regiões|Relevo, clima e hidrografia baiana (Rio São Francisco)|Economia baiana atual|Cultura e matriz africana na Bahia',
+atual:'Política nacional|Política internacional|Economia brasileira e mundial|Meio ambiente e sustentabilidade|Segurança pública|Ciência, tecnologia e saúde|Sociedade, educação e cultura|Fatos recentes da Bahia',
+info:'Hardware e software|Sistema operacional Windows|Arquivos e pastas|Editor de textos (Word/Writer)|Planilhas (Excel/Calc)|Apresentações (PowerPoint/Impress)|Internet e navegadores|Correio eletrônico|Computação em nuvem|Segurança da informação: vírus, malware e backup|Ferramentas de colaboração e redes sociais',
+const:'Princípios fundamentais (arts. 1º a 4º)|Direitos e deveres individuais e coletivos (art. 5º)|Remédios constitucionais|Direitos sociais|Nacionalidade|Direitos políticos|Organização político-administrativa do Estado|Administração pública (arts. 37 a 41)|Militares dos Estados (art. 42)|Segurança pública (art. 144)|Poderes Executivo, Legislativo e Judiciário — noções',
+dh:'Teoria geral dos direitos humanos|Declaração Universal dos Direitos Humanos (1948)|Convenção Americana — Pacto de São José da Costa Rica|Direitos humanos na Constituição de 1988|Sistema interamericano de proteção|Uso da força e armas de fogo pelos agentes da lei|Lei de Tortura (Lei 9.455/97)|Abuso de autoridade (Lei 13.869/19)|Proteção a grupos vulneráveis|Programa Nacional de Direitos Humanos',
+adm:'Princípios da administração pública|Administração direta e indireta|Poderes administrativos e poder de polícia|Atos administrativos|Agentes públicos|Responsabilidade civil do Estado|Improbidade administrativa (Lei 8.429/92)|Licitações e contratos — noções|Controle da administração pública',
+penal:'Aplicação da lei penal|Teoria do crime: fato típico, ilicitude e culpabilidade|Excludentes de ilicitude|Consumação e tentativa|Concurso de pessoas|Espécies de penas|Crimes contra a pessoa|Crimes contra o patrimônio|Crimes contra a administração pública|Lei de Drogas (Lei 11.343/06)|Estatuto do Desarmamento (Lei 10.826/03)',
+pmil:'Aplicação da lei penal militar|Crime militar (art. 9º do CPM)|Excludentes no Código Penal Militar|Penas principais e acessórias|Crimes contra a autoridade ou disciplina militar|Crimes contra o serviço e o dever militar|Crimes contra a administração militar',
+ppenal:'Inquérito policial|Ação penal|Prisão em flagrante|Prisão preventiva e temporária|Provas|Busca e apreensão|Juizados Especiais Criminais',
+igual:'Estatuto da Igualdade Racial (Lei 12.288/10)|Estatuto da Igualdade Racial da Bahia (Lei 13.182/14)|Crimes de racismo (Lei 7.716/89) e injúria racial|Lei Maria da Penha (Lei 11.340/06)|Feminicídio|Constituição da Bahia: capítulos do negro e da mulher|Diversidade e combate à discriminação',
+cba:'Princípios fundamentais|Direitos e garantias fundamentais|Servidores públicos militares|Segurança pública',
+fisica:'Cinemática|Leis de Newton|Trabalho e energia|Quantidade de movimento e colisões|Estática|Hidrostática|Ondulatória e acústica|Óptica|Eletricidade básica',
+etica:'Ética e moral|Ética no serviço público|Código de Ética do servidor (Decreto 1.171/94)|Conflito de interesses e integridade|Cidadania e direitos',
+geopol:'Brasil no cenário internacional|Integração regional e Mercosul|Fronteiras e faixa de fronteira|Infraestrutura e rodovias federais|Crime organizado transnacional',
+histprf:'Criação e evolução da PRF|Atribuições constitucionais da PRF|Estrutura e órgãos da PRF',
+ingles:'Interpretação de textos|Vocabulário e falsos cognatos|Tempos verbais|Pronomes, preposições e conectivos',
+transito:'CTB: disposições preliminares e Sistema Nacional de Trânsito|Normas gerais de circulação e conduta|Sinalização de trânsito|Habilitação|Infrações e penalidades|Medidas administrativas|Crimes de trânsito|Resoluções do Contran',
+legesp:'Lei de Drogas (11.343/06)|Estatuto do Desarmamento (10.826/03)|Crimes hediondos (8.072/90)|Abuso de autoridade (13.869/19)|Lei de Tortura (9.455/97)|Organização criminosa (12.850/13)|Lei Maria da Penha (11.340/06)|Interceptação telefônica (9.296/96)',
+estat:'Estatística descritiva|Medidas de tendência central e dispersão|Probabilidade|Variáveis aleatórias e distribuições|Amostragem|Correlação e regressão linear',
+contab:'Conceitos e princípios contábeis|Patrimônio e equação patrimonial|Plano de contas|Escrituração e lançamentos|Balancete|Balanço patrimonial|Demonstração do resultado (DRE)',
+bancarios:'Sistema Financeiro Nacional|Banco Central e CMN|Produtos e serviços bancários|Mercado de capitais|Câmbio|Fundo Garantidor de Créditos|Prevenção à lavagem de dinheiro|Open Finance e Pix',
+matfin:'Juros simples|Juros compostos|Desconto simples e composto|Taxas nominal, efetiva e equivalente|Sistemas de amortização (SAC e Price)|Valor presente e fluxo de caixa',
+vendas:'Técnicas de vendas e negociação|Marketing de relacionamento|Atendimento ao cliente|Código de Defesa do Consumidor — noções|Ética em vendas',
+mercado:'Panorama do mercado financeiro|Fintechs e bancos digitais|Criptoativos e moedas digitais|Taxa Selic e inflação|Correspondentes bancários',
+previd:'Seguridade social na Constituição|Regime Geral de Previdência Social|Segurados e dependentes|Custeio e contribuições|Benefícios previdenciários|Assistência social e BPC',
+lei8112:'Provimento e vacância|Direitos e vantagens|Regime disciplinar|Responsabilidades do servidor|Processo administrativo disciplinar',
+civil:'Lei de Introdução às Normas|Pessoas naturais e jurídicas|Negócio jurídico|Prescrição e decadência|Obrigações|Contratos|Responsabilidade civil|Direitos reais|Família|Sucessões',
+ling:'Interpretação de textos|Gêneros textuais|Variação linguística|Literatura brasileira|Artes e linguagens corporais|Língua estrangeira',
+cn:'Ecologia|Genética e evolução|Corpo humano|Química geral e orgânica|Estequiometria|Mecânica|Eletricidade|Energia e meio ambiente',
+ch:'Brasil Colônia ao Império|Brasil República|História geral|Geografia física|Geopolítica e globalização|Filosofia|Sociologia',
+red:'Estrutura do texto dissertativo-argumentativo|Competências da correção|Repertório sociocultural|Proposta de intervenção',
+crim:'Conceito, objeto e métodos|Escolas penais: clássica e positiva|Teorias sociológicas do crime|Vitimologia|Prevenção do delito e controle social',
+medleg:'Introdução e perícias|Traumatologia: lesões por instrumentos|Tanatologia: morte e fenômenos cadavéricos|Identificação|Sexologia forense|Toxicologia e embriaguez',
+estatuto:'Ingresso, hierarquia e disciplina|Deveres e ética policial militar|Direitos e prerrogativas|Transgressões e sanções disciplinares|Processo administrativo disciplinar'
+};
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const LIBMAP=[['criminolog','crim'],['medicina legal','medleg'],['lingua estrangeira','ingles'],['ingles','ingles'],['fisica','fisica'],['etica','etica'],['geopol','geopol'],['historia da prf','histprf'],['transito','transito'],['legislacao especial','legesp'],['estatistic','estat'],['contab','contab'],['mercado','mercado'],['financeira','matfin'],['bancari','bancarios'],['vendas','vendas'],['previd','previd'],['8.112','lei8112'],['direito civil','civil'],['linguagens','ling'],['ciencias da natureza','cn'],['ciencias humanas','ch'],['redacao','red'],['racioc','rl'],['penal militar','pmil'],['processual penal','ppenal'],['constituicao do estado','cba'],['constituicao da bahia','cba'],['estatuto dos','estatuto'],['igualdade','igual'],['bahia','bahia'],['penal','penal'],['portugu','port'],['matem','mat'],['historia','histbr'],['geografia','geobr'],['atualidad','atual'],['inform','info'],['constitucional','const'],['humanos','dh'],['administrativo','adm']];
+const libKey=nome=>{const n=norm(nome);const m=LIBMAP.find(([k])=>n.includes(k));return m?m[1]:null};
+const libFor=nome=>{const n=norm(nome);const m=LIBMAP.find(([k])=>n.includes(k));return m?LIB[m[1]].split('|'):[]};
+
+/* ---------- catálogo ---------- */
+const PMBA=['Língua Portuguesa','Matemática','História do Brasil','Geografia do Brasil','História e Geografia da Bahia','Atualidades','Direito Constitucional','Direitos Humanos','Direito Administrativo','Direito Penal','Igualdade Racial e de Gênero','Constituição do Estado da Bahia','Estatuto dos Policiais Militares da Bahia (Lei 7.990/2001)'];
+const CAT=[
+ {id:'pmba',nome:'PM-BA',cargo:'Soldado',org:'Polícia Militar da Bahia',area:'Policial',banca:'FCC',ano:2022,cor:'#1f6f5c',dis:PMBA,rec:['Língua Portuguesa','Direito Constitucional','Direito Penal','Direitos Humanos','Igualdade Racial e de Gênero','Matemática','Atualidades','Direito Administrativo']},
+ {id:'prf',nome:'PRF',cargo:'Policial Rodoviário Federal',org:'Polícia Rodoviária Federal',area:'Policial',banca:'Cebraspe',ano:2021,cor:'#1e4f9c',dis:['Língua Portuguesa','Raciocínio Lógico-Matemático','Informática','Física','Ética e Cidadania','Geopolítica','História da PRF','Língua Estrangeira (Inglês ou Espanhol)','Legislação de Trânsito','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Legislação Especial','Direitos Humanos'],rec:['Língua Portuguesa','Legislação de Trânsito','Direito Constitucional','Direito Penal','Informática','Raciocínio Lógico-Matemático','Direito Administrativo','Direito Processual Penal']},
+ {id:'pf',nome:'PF',cargo:'Agente de Polícia Federal',org:'Polícia Federal',area:'Policial',banca:'Cebraspe',ano:2021,cor:'#2b3a55',dis:['Língua Portuguesa','Direito Administrativo','Direito Constitucional','Direito Penal','Direito Processual Penal','Legislação Especial','Estatística','Raciocínio Lógico','Informática','Contabilidade Geral']},
+ {id:'pcba',nome:'PC-BA',cargo:'Investigador',org:'Polícia Civil da Bahia',area:'Policial',banca:'IBFC',ano:2022,cor:'#6b4a2b',dis:['Língua Portuguesa','Raciocínio Lógico','Informática','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Legislação Especial','Direitos Humanos','Igualdade Racial e de Gênero','Constituição do Estado da Bahia']},
+ {id:'pcgeral',nome:'Polícia Civil',cargo:'Agente / Escrivão / Investigador (modelo geral)',org:'Polícias Civis estaduais',area:'Policial',banca:'',cor:'#3b3f46',dis:['Língua Portuguesa','Raciocínio Lógico','Informática','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Legislação Especial','Direitos Humanos','Criminologia','Medicina Legal'],rec:['Língua Portuguesa','Direito Penal','Direito Processual Penal','Direito Constitucional','Legislação Especial','Informática','Raciocínio Lógico','Direitos Humanos']},
+ {id:'bb',nome:'Banco do Brasil',cargo:'Escriturário — Agente Comercial',org:'Banco do Brasil',area:'Bancária',banca:'Cesgranrio',ano:2023,cor:'#c9a400',dis:['Língua Portuguesa','Língua Inglesa','Matemática','Atualidades do Mercado Financeiro','Matemática Financeira','Conhecimentos Bancários','Informática','Vendas e Negociação']},
+ {id:'caixa',nome:'Caixa',cargo:'Técnico Bancário',org:'Caixa Econômica Federal',area:'Bancária',banca:'Cesgranrio',ano:2024,cor:'#1c5fa8',dis:['Língua Portuguesa','Matemática','Matemática Financeira','Conhecimentos Bancários','Vendas e Negociação','Informática','Atualidades do Mercado Financeiro','Ética e Diversidade']},
+ {id:'bnb',nome:'Banco do Nordeste',cargo:'Analista Bancário (modelo)',org:'Banco do Nordeste do Brasil',area:'Bancária',banca:'',cor:'#a3262a',dis:['Língua Portuguesa','Matemática','Matemática Financeira','Conhecimentos Bancários','Atualidades do Mercado Financeiro','Informática','Vendas e Negociação']},
+ {id:'inss',nome:'INSS',cargo:'Técnico do Seguro Social',org:'Instituto Nacional do Seguro Social',area:'Administrativa',banca:'Cebraspe',ano:2022,cor:'#1b7f8c',dis:['Língua Portuguesa','Ética no Serviço Público','Regime Jurídico Único (Lei 8.112/90)','Direito Constitucional','Direito Administrativo','Raciocínio Lógico','Informática','Seguridade Social e Direito Previdenciário']},
+ {id:'oab',nome:'OAB',cargo:'Exame de Ordem — 1ª fase',org:'Ordem dos Advogados do Brasil',obj:'oab',banca:'FGV',cor:'#8a1c2b',dis:['Ética Profissional','Direito Constitucional','Direito Civil','Direito Processual Civil','Direito Penal','Direito Processual Penal','Direito do Trabalho','Direito Processual do Trabalho','Direito Administrativo','Direito Tributário','Direito Empresarial','Direitos Humanos','Direito do Consumidor','ECA','Direito Ambiental','Filosofia do Direito']},
+ {id:'enem',nome:'ENEM',cargo:'Exame Nacional do Ensino Médio',org:'INEP',obj:'enem',banca:'',cor:'#e07a1f',dis:['Linguagens e Códigos','Matemática','Ciências da Natureza','Ciências Humanas','Redação']}
+];
+const BASICO=['Língua Portuguesa','Raciocínio Lógico','Matemática','Informática','Direito Constitucional','Direito Administrativo','Atualidades'];
+const AREAS=['Policial','Fiscal','Tribunais','Jurídica','Controladoria','Legislativa','Educação','Administrativa','Bancária','Saúde','Outra','Ainda não decidi'];
+const BANCAS=['FCC','Cebraspe','FGV','Vunesp','IBFC','Instituto AOCP','IDECAN','Consulplan','Cesgranrio','UNEB'];
+const FRASES=['Constância vence talento quando o talento não aparece para estudar.','Um bloco de estudo hoje vale mais que um plano perfeito amanhã.','A farda começa a ser vestida nas horas que ninguém vê.','Errar questão no treino é acertar na prova.','Pouco todo dia ainda é muito no fim do mês.','Quem revisa, lembra. Quem lembra, pontua.','O edital é grande, mas você só precisa vencer o tópico de hoje.','Cansado também conta: estude 20 minutos e já valeu.','Sua vaga está sendo disputada agora. Dê o seu próximo passo.','Disciplina é escolher o que você quer mais, e não o que quer agora.'];
+
+/* ---------- armazenamento ---------- */
+let DBH=null,FEED=null,feedErr=false;
+async function loadFeed(){FEED=ls.get('me_feed',null);if(!FEED){try{FEED=await (await fetch('editais.json')).json()}catch(e){FEED=[]}}render();setTimeout(autoEditais,4000)}
+const docs=new Map();let col=null,mode='loading';const chain={};
+function localLoad(){mode='local';for(const d of ls.get('me_docs',[]))docs.set(d.id,d)}
+function localSave(){ls.set('me_docs',[...docs.values()])}
+function put(d){docs.set(d.id,d);if(mode==='cloud'){chain[d.id]=(chain[d.id]||Promise.resolve()).then(()=>col.doc(d.id).set(JSON.parse(JSON.stringify(d)))).catch(()=>toast('Não consegui salvar — verifique a conexão'))}else localSave()}
+function del(id){docs.delete(id);if(mode==='cloud'){chain[id]=(chain[id]||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>{})}else localSave()}
+let samp=null,sampReady=false;
+async function initStore(){
+  localLoad();samp=AI.key?makeSamp():null;sampReady=true;tts=makeTts();if(tts)tts.onState(s=>{ttsSt=s.state;if(tab==='aula')updPlayer()});assets=makeAssets();
+  $('#sync').textContent='';render();loadFeed();
+  if(!concursos().length)openWiz();
+}
+
+/* ---------- estado ---------- */
+const concursos=()=>[...docs.values()].filter(d=>d.kind==='c').sort((a,b)=>a.criado-b.criado);
+const sessoes=cid=>[...docs.values()].filter(d=>d.kind==='s'&&d.cid===cid).sort((a,b)=>b.ts-a.ts);
+const erros=cid=>[...docs.values()].filter(d=>d.kind==='e'&&d.cid===cid).sort((a,b)=>b.ts-a.ts);
+let activeId=ls.get('me_active',null),tab=ls.get('me_tab','inicio');if(tab==='mais')tab='inicio';
+const act=()=>{const cs=concursos();return cs.find(c=>c.id===activeId)||cs[0]||null};
+const disOf=(c,id)=>c.dis.find(d=>d.id===id);
+const ativos=c=>c.dis.filter(d=>d.ativo!==false);
+const label=c=>c.nome+(c.cargo?' — '+c.cargo:'')+(c.ano?` (${c.ano})`:'');
+function setActive(id){activeId=id;ls.set('me_active',id);render()}
+function setTab(t){tab=t;if(['inicio','edital','estudo','plano','questoes','revisoes','planos','estatisticas','historico','aulas','simulados','taf','flash','redacao','conquistas','backup','editais','config'].includes(t))ls.set('me_tab',t);render();scrollTo(0,0)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2300)}
+function minsSince(c,ts){const r={};for(const s of sessoes(c.id))if(s.ts>=ts)r[s.did]=(r[s.did]||0)+s.min;return r}
+function reviews(c){const out=[];for(const s of sessoes(c.id)){if(s.tipo!=='teoria')continue;for(const n of [1,7,30]){if(s.revs&&s.revs[n])continue;out.push({s,n,due:addD(s.data,n)})}}return out.sort((a,b)=>a.due<b.due?-1:1)}
+const nextTop=d=>d.top.find(t=>!t.ok);
+function desafio(c){const by={};for(const s of sessoes(c.id))by[s.data]=(by[s.data]||0)+s.min;let d=today(),n=0;const hj=(by[d]||0)>=20;if(!hj)d=addD(d,-1);while((by[d]||0)>=20&&n<7){n++;d=addD(d,-1)}return{n,hj}}
+function perDay(c){const dias=c.dias&&c.dias.length?c.dias.length:5;return Math.max(30,Math.round((c.metaSemana||600)/dias))}
+function nextCiclo(c){const done=minsSince(c,c.cicloIni||0);return ativos(c).find(d=>(done[d.id]||0)<(d.meta||60))||null}
+function semana(c){
+  const at=ativos(c);if(!at.length)return[];
+  const dias=(c.dias&&c.dias.length?c.dias:[1,2,3,4,5]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
+  const per=perDay(c),blocks=[],rem=at.map(d=>({d,m:d.meta||60}));let any=true;
+  while(any){any=false;for(const r of rem)if(r.m>0){const b=Math.min(60,r.m);blocks.push({d:r.d,m:b});r.m-=b;any=true}}
+  const out=dias.map(w=>({w,items:[]}));let i=0;
+  for(const o of out){let t=0;while(i<blocks.length&&t+blocks[i].m<=per+15){o.items.push(blocks[i]);t+=blocks[i].m;i++}}
+  while(i<blocks.length){out[i%out.length].items.push(blocks[i]);i++}
+  return out;
+}
+function planoDia(c){
+  if(c.fmt==='semanal'){const w=new Date().getDay(),s=semana(c).find(x=>x.w===w);return s?s.items.map(b=>({d:b.d,m:b.m})):[]}
+  const done=minsSince(c,c.cicloIni||0),at=ativos(c),per=perDay(c),out=[];let t=0;
+  const start=Math.max(0,at.findIndex(d=>(done[d.id]||0)<(d.meta||60)));
+  for(let k=0;k<at.length&&t<per;k++){const d=at[(start+k)%at.length],falta=Math.max(0,(d.meta||60)-(done[d.id]||0));if(!falta)continue;const m=Math.min(falta,per-t,60);out.push({d,m});t+=m}
+  return out;
+}
+
+/* ---------- topo de cada aba ---------- */
+function psel(c,lab=true){return `<div class="psel">${lab?'<label for="pSel">Meu plano de estudo</label>':''}<select id="pSel" aria-label="Plano de estudo">${concursos().map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(label(x))}</option>`).join('')}<option value="__novo">+ Novo plano de estudo</option></select></div>`}
+
+/* ---------- render ---------- */
+function render(){
+  const c=act();
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab||(b.dataset.tab==='mais'&&['questoes','revisoes','planos','estatisticas','historico','aulas','aula','simulados','taf','flash','redacao','conquistas','backup','editais','config'].includes(tab))));
+  if(mode==='loading'){$('#view').innerHTML='<div class="empty"><div class="spin"></div>Carregando seus estudos…</div>';return}
+  if(!c){$('#view').innerHTML=`<div class="card empty"><h2 style="color:var(--ink)">Vamos montar seu plano de estudos</h2><p>Escolha o concurso, conte sua rotina e o app organiza edital, ciclo e revisões para você.</p><button class="btn" data-a="novoPlano">Começar</button></div>`;return}
+  const V={config:vConfig,editais:vEditais,simulados:vSimulados,taf:vTaf,flash:vFlash,redacao:vRedacao,conquistas:vConq,backup:vBackup,aulas:vAulas,aula:vAula,inicio:vInicio,edital:vEdital,estudo:vEstudo,plano:vPlano,questoes:vQuestoes,revisoes:vRevisoes,planos:vPlanos,estatisticas:vEstat,historico:vHist};
+  $('#view').innerHTML=(V[tab]||vInicio)(c);
+  if(tab==='estudo')tick();
+}
+const backBtn=`<button class="back" data-a="verMais"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 6l-6 6 6 6"/></svg>Ver mais</button>`;
+
+function vInicio(c){
+  const ss=sessoes(c.id),mes=today().slice(0,7),sm=ss.filter(s=>s.data.startsWith(mes));
+  const sum=a=>a.reduce((x,s)=>x+s.min,0),qq=a=>a.reduce((x,s)=>[x[0]+(+s.certas||0),x[1]+(+s.erradas||0)],[0,0]);
+  const q=qq(ss),qm=qq(sm),pc=q[0]+q[1]?Math.round(q[0]/(q[0]+q[1])*100):0,pcm=qm[0]+qm[1]?Math.round(qm[0]/(qm[0]+qm[1])*100):0;
+  const tt=c.dis.reduce((a,d)=>a+d.top.length,0),tk=c.dis.reduce((a,d)=>a+d.top.filter(t=>t.ok).length,0);
+  const frase=FRASES[Math.floor(Date.now()/864e5)%FRASES.length];
+  const dl=c.prova?Math.round((pdate(c.prova)-pdate(today()))/864e5):null;
+  const df=desafio(c),revs=reviews(c).filter(r=>r.due<=today()),pd=planoDia(c);
+  return psel(c)+`
+  <section class="card ctr"><p style="font-size:19px;color:var(--mut);margin:0 0 10px">“${esc(frase)}”</p><button class="link" style="margin-top:0;color:var(--g)" data-a="copiarFrase">Copiar frase</button></section>
+  <div class="hs">
+    <div class="card"><h3>Tempo de Estudo</h3><div class="big">${fmtH(sum(ss))}</div><div class="mut">Neste mês: <b style="color:var(--ink)">${fmtS(sum(sm))}</b></div></div>
+    <div class="card"><h3>Desempenho</h3><div class="mut" style="font-size:17px">Questões: ${q[0]+q[1]}</div><div class="bar" style="margin:8px 6px"><i style="width:${pc}%"></i><b>${pc}%</b></div><div class="mut">Neste mês: <b style="color:var(--ink)">${pcm}%</b> (${qm[0]+qm[1]} q)</div></div>
+    <div class="card"><h3>Progresso</h3><div style="color:var(--g2);font-size:17px">${tk} concluído${tk===1?'':'s'}</div><div class="bar" style="margin:8px 6px"><i style="width:${tt?tk/tt*100:0}%"></i><b>${tt?Math.round(tk/tt*100):0}%</b></div><div class="mut">de ${tt} tópicos do edital</div></div>
+  </div>
+  <section class="card ctr">${dl==null?`<p style="font-size:21px;margin:0 0 14px">Acompanhe aqui quantos dias faltam para a sua prova!</p><button class="btn ghost" data-a="criarProva">+ Criar prova</button>`:`<div class="mut">Sua prova</div><div style="font-size:44px;font-weight:800;color:var(--g2);line-height:1.1">${dl>0?dl:dl===0?'Hoje':'—'}</div><div style="font-size:18px">${dl>0?`dias para a prova · ${fmtBR(c.prova)}`:dl===0?'É hoje. Boa prova!':'Prova realizada em '+fmtBR(c.prova)}</div><button class="link" data-a="criarProva">Alterar data</button>`}</section>
+  <section class="card desafio"><span class="chip" style="border-color:#f5b400;color:#f5b400;background:rgba(245,180,0,.12)">${df.n>=7?'Desafio concluído':'Seu primeiro desafio'}</span><h2 style="font-size:24px;margin:10px 0 8px">${df.n>=7?'7 dias sem falhar. Mandou bem!':'7 dias sem falhar. Vamos juntos?'}</h2><p style="margin:0;opacity:.9">Bastam <b>20 minutos</b> por dia para manter a contagem. São 7 dias seguidos.</p><p style="opacity:.7;font-size:14px;margin:12px 0 0">${df.n} de 7 dias</p>
+    <div class="ds">${[1,2,3,4,5,6,7].map(i=>`${i>1?'<i></i>':''}<span class="${i<=df.n?'ok':''} ${i===df.n+(df.hj?0:1)&&df.n<7?'hj':''}">${i<=df.n?'✓':i===7?'★':i}</span>`).join('')}</div>
+    ${df.hj?'<p style="margin:8px 0 0;color:#7ff0cf;font-weight:700">Hoje já conta!</p>':`<button class="btn" style="margin-top:12px" data-a="tab" data-id="estudo">Estudar agora</button>`}</section>
+  ${(()=>{const f=feedFor(c);if(!f)return '';const s=ST[f.status]||[f.status,'#8a94a0'];return `<section class="card" style="border-left:5px solid ${s[1]}"><div class="row"><b class="sp" style="font-size:17px">Situação do concurso</b><span class="chip" style="border-color:${s[1]};color:${s[1]}">${esc(s[0])}</span>${isNew(f)?'<span class="chip co">Novidade</span>':''}</div><p style="margin:8px 0 4px">${esc(f.resumo||'')}</p><button class="link" style="margin:6px 0 0" data-a="tab" data-id="editais">Ver editais <b>→</b></button></section>`})()}
+  <section class="card"><h2>Planejamento do dia</h2>${pd.length?pd.map(x=>`<div class="li"><span class="tag" style="background:${x.d.cor}"></span><div class="sp"><b>${esc(x.d.nome)}</b><div class="mut">${nextTop(x.d)?esc(nextTop(x.d).n):'Todos os tópicos marcados'} · ${fmtS(x.m)}</div></div>${nextTop(x.d)?`<button class="btn sm ghost" data-a="abrirAula" data-id="${x.d.id}" data-n="${nextTop(x.d).id}">Aula</button>`:''}<button class="btn sm alt" data-a="estudarDis" data-id="${x.d.id}">▶</button></div>`).join(''):`<p class="mut">${c.fmt==='semanal'?'Hoje não é um dos seus dias de estudo. Aproveite para revisar!':'Ciclo completo. Recomece em Planejamento.'}</p>`}</section>
+  <section class="card"><div class="row"><h2 style="margin:0">Revisões de hoje</h2><span class="sp"></span>${revs.length?`<span class="chip co">${revs.length}</span>`:''}</div>${revs.length?revs.slice(0,4).map(r=>revLi(c,r)).join('')+(revs.length>4?`<button class="link" data-a="tab" data-id="revisoes">Ver todas <b>→</b></button>`:''):'<p class="mut" style="margin-bottom:0">Nada para revisar hoje. Cada sessão de teoria agenda revisões em 1, 7 e 30 dias.</p>'}</section>`;
+}
+function revLi(c,r){const d=disOf(c,r.s.did),tp=d&&r.s.tid?d.top.find(x=>x.id===r.s.tid):null,late=r.due<today();
+  return `<div class="li"><span class="tag" style="background:${d?.cor||'#999'}"></span><div class="sp"><b>${esc(d?.nome||'Disciplina removida')}</b><div class="mut">${tp?esc(tp.n)+' · ':''}revisão de ${r.n} dia${r.n>1?'s':''} · ${late?'atrasada desde '+fmtD(r.due):fmtD(r.due)}</div></div><button class="btn sm alt" data-a="revisar" data-id="${r.s.id}" data-n="${r.n}">Revisar</button><button class="btn sm ghost" data-a="revOk" data-id="${r.s.id}" data-n="${r.n}" aria-label="Marcar como feita">✓</button></div>`}
+function sesLi(c,s){const d=disOf(c,s.did),q=(+s.certas||0)+(+s.erradas||0);
+  return `<div class="li"><span class="tag" style="background:${d?.cor||'#999'}"></span><div class="sp"><b>${esc(d?.nome||'Disciplina removida')}</b><div class="mut">${fmtD(s.data)} · ${TIPOS[s.tipo]||''}${q?` · ${s.certas||0}/${q} certas`:''}${s.paginas?` · ${esc(s.paginas)} pág.`:''}${s.nota?' · '+esc(s.nota):''}</div></div><b style="white-space:nowrap">${fmtS(s.min)}</b>${s._del?'':`<button class="btn sm ghost" data-a="sesDel" data-id="${s.id}" aria-label="Apagar registro">×</button>`}</div>`}
+
+/* ---------- edital ---------- */
+const openDis=new Set();
+function vEdital(c){
+  const ss=sessoes(c.id),tt=c.dis.reduce((a,d)=>a+d.top.length,0),ok=c.dis.reduce((a,d)=>a+d.top.filter(t=>t.ok).length,0);
+  const falta=c.dis.some(d=>libFor(d.nome).some(n=>!d.top.find(t=>norm(t.n)===norm(n))));
+  return `<h1 class="pt">Edital Verticalizado</h1>`+psel(c,false)+`
+  <section class="card ctr"><h2 style="margin-bottom:4px">Progresso no Edital</h2><div class="mut" style="font-size:16px;margin-bottom:12px">${ok} de ${tt} tópicos - <b style="color:var(--ink)">${tt?Math.round(ok/tt*100):0}%</b></div><div class="bar"><i style="width:${tt?ok/tt*100:0}%"></i></div>
+  ${falta?`<button class="btn sm alt" style="margin-top:14px" data-a="completar">Completar tópicos sugeridos</button>`:''}${c.modelo?`<p class="mut" style="margin:12px 0 0">Tópicos baseados no último edital. Confira com o edital oficial.</p>`:''}</section>
+  <div class="row" style="margin:20px 2px 12px"><h2 style="font-size:24px">Disciplinas</h2><span class="sp"></span><button class="btn sm" data-a="novaDis">+ Disciplina</button></div>
+  ${c.dis.map(d=>{const x=ss.filter(s=>s.did===d.id),ce=x.reduce((a,s)=>a+(+s.certas||0),0),er=x.reduce((a,s)=>a+(+s.erradas||0),0),k=d.top.filter(t=>t.ok).length,p=d.top.length?Math.round(k/d.top.length*100):0,o=openDis.has(d.id);
+  return `<section class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="sp"><h2 style="font-size:22px;margin:0 0 6px">${esc(d.nome)}</h2><div class="mut" style="font-size:17px;font-weight:700">${d.top.length} Tópicos${d.ativo===false?' · fora do plano':''}</div></div><button class="btn ghost sm" style="width:48px;height:48px" data-a="editDis" data-id="${d.id}" aria-label="Editar disciplina"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></button></div>
+   <div class="row" style="margin-top:14px;flex-wrap:nowrap"><div class="sp"><div class="mut" style="text-transform:uppercase;font-size:13px">Total de questões: <b style="color:var(--ink)">${ce+er}</b></div><div class="qs"><span style="color:var(--g2)">✓ ${ce}</span><span style="color:var(--co)">✕ ${er}</span><span class="chip" style="border:0;background:var(--soft)">${ce+er?Math.round(ce/(ce+er)*100):0}%</span></div></div><div style="width:42%"><div class="bar"><i style="width:${p}%;background:${d.cor}"></i></div></div><b>${p}%</b></div>
+   ${o?`<div style="margin-top:12px">${d.top.map(t=>`<label class="tp ${t.ok?'ok':''}"><input type="checkbox" data-a="topOk" data-id="${d.id}" data-n="${t.id}" ${t.ok?'checked':''}><span class="sp">${esc(t.n)}</span><button class="btn sm alt" data-a="abrirAula" data-id="${d.id}" data-n="${t.id}">Aula</button><button class="btn sm ghost" data-a="topDel" data-id="${d.id}" data-n="${t.id}" aria-label="Remover tópico">×</button></label>`).join('')}<button class="btn sm alt" style="margin-top:8px" data-a="addTop" data-id="${d.id}">+ Tópicos</button></div>`:''}
+   <button class="link" data-a="verTop" data-id="${d.id}">${o?'Fechar tópicos':'Ver tópicos'} <b>${o?'↑':'→'}</b></button></section>`}).join('')||'<div class="card empty">Nenhuma disciplina ainda.</div>'}`;
+}
+
+/* ---------- estudo ---------- */
+let sub='crono';
+let tmr=ls.get('me_timer2',{mode:'crono',run:false,acc:0,start:0,seg:0,phase:'foco',pausaFim:0,target:30*60000,cid:null,did:null,tid:null,tipo:'teoria',rev:null});
+const POMO=25*60000,PAUSA=5*60000;
+const tmrMs=()=>tmr.acc+(tmr.run?Date.now()-tmr.start:0);
+const saveT=()=>ls.set('me_timer2',tmr);
+function resetT(c,did){tmr={mode:tmr.mode,run:false,acc:0,start:0,seg:0,phase:'foco',pausaFim:0,target:tmr.target||30*60000,cid:c.id,did:did||null,tid:null,tipo:'teoria',rev:null};saveT()}
+function vEstudo(c){
+  if(!c.dis.length)return `<div class="card empty"><p>Cadastre as disciplinas no Edital para começar.</p><button class="btn" data-a="tab" data-id="edital">Ir para o edital</button></div>`;
+  if(tmr.cid!==c.id&&!tmr.run&&!tmr.acc){tmr.cid=c.id;tmr.did=(nextCiclo(c)||c.dis[0]).id;tmr.tid=null}
+  const other=tmr.cid!==c.id&&(tmr.run||tmr.acc),d=disOf(c,tmr.did)||c.dis[0];
+  let h=`<h1 class="pt">Registrar Estudo</h1><div class="subt"><button data-a="sub" data-id="crono" aria-pressed="${sub==='crono'}">Cronômetro</button><button data-a="sub" data-id="manual" aria-pressed="${sub==='manual'}">Registrar Estudo</button></div>`;
+  if(sub==='manual')return h+`<section class="card">${formSes(c,{did:d.id,tipo:'teoria',manual:true},0)}<button class="btn" style="width:100%;margin-top:16px" data-a="salvarSes">Salvar estudo</button></section>`;
+  const pd=planoDia(c),done=minsSince(c,c.cicloIni||0);
+  h+=`<p class="ctr" style="font-size:21px;margin:0">Contabilize e registre seus estudos!</p>
+  ${other?`<div class="card ctr" style="margin-top:14px"><p style="margin:0 0 10px">Há um cronômetro aberto em outro plano.</p><button class="btn" data-a="irOutro">Abrir aquele plano</button></div>`:`
+  <button class="play ${tmr.run?'run':''}" data-a="${tmr.run?'pausar':'iniciar'}" aria-label="${tmr.run?'Pausar':'Iniciar'}">${tmr.run?'<svg width="62" height="62" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg width="70" height="70" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>'}</button>
+  <div class="clock" id="clock">00:00:00</div><p class="ctr mut" id="clockSub" style="margin:6px 0 0">${modoTxt()}</p>
+  <div class="modes">${['crono','timer','pomo'].map(k=>`<button data-a="modo" data-id="${k}" aria-pressed="${tmr.mode===k}" ${tmr.run||tmr.acc?'disabled':''}>${{crono:'Cronômetro',timer:'Timer',pomo:'Pomodoro'}[k]}</button>`).join('')}</div>
+  ${tmr.mode==='timer'&&!tmr.run&&!tmr.acc?`<div class="pills" style="justify-content:center;margin-top:10px">${[15,30,45,60,90].map(m=>`<button class="pill" data-a="tgt" data-id="${m}" aria-pressed="${tmr.target===m*60000}">${m} min</button>`).join('')}</div>`:''}
+  <section class="card" style="margin-top:20px"><div class="g2"><div><label class="f" for="tDis" style="margin-top:0">Disciplina</label><select class="in" id="tDis" ${tmr.run?'disabled':''}>${c.dis.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>
+  <div><label class="f" for="tTipo" style="margin-top:0">Tipo</label><select class="in" id="tTipo">${Object.keys(TIPOS).map(k=>`<option value="${k}" ${tmr.tipo===k?'selected':''}>${TIPOS[k]}</option>`).join('')}</select></div></div>
+  <label class="f" for="tTop">Tópico</label><select class="in" id="tTop"><option value="">— Sem tópico específico —</option>${d.top.map(x=>`<option value="${x.id}" ${x.id===tmr.tid?'selected':''}>${x.ok?'✓ ':''}${esc(x.n)}</option>`).join('')}</select>
+  ${tmr.acc||tmr.run?`<div class="row" style="margin-top:14px"><button class="btn" data-a="parar">Finalizar e salvar</button><button class="btn ghost" data-a="descartar">Descartar</button></div>`:''}</section>`}
+  <div class="sect">Planejamento do dia</div><div class="mut" style="font-weight:800;margin-bottom:10px;color:var(--ink)">ESTUDOS</div>
+  ${pd.length?pd.map(x=>{const v=Math.min(done[x.d.id]||0,x.d.meta||60),m=x.d.meta||60;return `<section class="card" style="padding:16px 18px"><div class="row" style="flex-wrap:nowrap;align-items:stretch"><span class="tag" style="background:${x.d.cor}"></span><div class="sp"><h3 style="font-size:20px;font-weight:600">${esc(x.d.nome)}</h3><div class="mut" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nextTop(x.d)?esc(nextTop(x.d).n):'Todos os tópicos marcados'}</div><div class="mut" style="margin:2px 0 6px">${fmtH(v)} | ${fmtH(m)}</div><div class="bar" style="background:var(--line)"><i style="width:${v/m*100}%"></i><b>${Math.round(v/m*100)}%</b></div></div><div style="display:grid;gap:6px;align-self:center">${nextTop(x.d)?`<button class="btn sm ghost" data-a="abrirAula" data-id="${x.d.id}" data-n="${nextTop(x.d).id}">Aula</button>`:''}<button class="btn sm alt" data-a="estudarDis" data-id="${x.d.id}" aria-label="Estudar">▶</button></div></div></section>`}).join(''):'<p class="mut">Nada planejado para hoje.</p>'}`;
+  return h;
+}
+function modoTxt(){if(tmr.mode==='crono')return 'Tempo estudado';if(tmr.mode==='timer')return `Timer de ${tmr.target/60000} min`;return tmr.phase==='pausa'?'Pausa — descanse 5 minutos':`Foco de 25 min · estudado: ${fmtS(tmrMs()/60000)}`}
+function tick(){
+  const el=$('#clock');let ms=tmrMs();
+  if(tmr.mode==='timer'&&tmr.run&&ms>=tmr.target){tmr.acc=tmr.target;tmr.run=false;saveT();toast('Tempo concluído!');const c=act();if(c&&tab==='estudo'){render();abrirSalvar(c)}return}
+  if(tmr.mode==='pomo'){
+    if(tmr.phase==='foco'&&tmr.run&&ms-tmr.seg>=POMO){tmr.acc=tmr.seg+POMO;tmr.seg=tmr.acc;tmr.run=false;tmr.phase='pausa';tmr.pausaFim=Date.now()+PAUSA;saveT();toast('Pomodoro concluído! Hora da pausa.');render();return}
+    if(tmr.phase==='pausa'&&Date.now()>=tmr.pausaFim){tmr.phase='foco';saveT();toast('Pausa encerrada. Bora para o próximo!');render();return}
+  }
+  if(!el)return;
+  let show=ms;if(tmr.mode==='timer')show=Math.max(0,tmr.target-ms);if(tmr.mode==='pomo')show=tmr.phase==='pausa'?Math.max(0,tmr.pausaFim-Date.now()):Math.max(0,POMO-(ms-tmr.seg));
+  const s=Math.ceil(show/1000-(tmr.mode==='crono'?0.999:0));el.textContent=`${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`;
+  const cs=$('#clockSub');if(cs&&tmr.mode==='pomo')cs.textContent=modoTxt();
+}
+setInterval(()=>{if(tmr.run||tmr.phase==='pausa')tick()},500);
+
+/* ---------- planejamento ---------- */
+function arc(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const L=a1-a0>Math.PI?1:0;const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r1} ${r1} 0 ${L} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 ${L} 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`}
+function vPlano(c){
+  const at=ativos(c),done=minsSince(c,c.cicloIni||0),tot=at.reduce((a,d)=>a+(d.meta||60),0),feito=at.reduce((a,d)=>a+Math.min(done[d.id]||0,d.meta||60),0);
+  let h=`<h1 class="pt">Meu Planejamento</h1>`+psel(c,false)+`<div class="g3" style="margin-bottom:14px"><button class="btn ghost sm" data-a="recomecar">↺ Recomeçar</button><button class="btn ghost sm" data-a="replanejar">✎ Replanejar</button><button class="btn ghost sm" style="color:var(--co)" data-a="apagarConc" data-id="${c.id}">Excluir</button></div>
+  <div class="seg" style="margin-bottom:14px"><button data-a="fmt" data-id="ciclo" aria-pressed="${c.fmt!=='semanal'}">Ciclo de estudos</button><button data-a="fmt" data-id="semanal" aria-pressed="${c.fmt==='semanal'}">Planejamento semanal</button></div>`;
+  if(!at.length)return h+`<div class="card empty">Nenhuma disciplina no plano. Use Replanejar para escolher.</div>`;
+  h+=`<div class="g2" style="margin-bottom:14px"><div class="card ctr" style="margin:0"><h3 style="font-size:20px">Ciclos completos</h3><div class="big">${c.voltas||0}</div></div><div class="card ctr" style="margin:0"><h3 style="font-size:20px">Progresso</h3><div class="mut" style="font-size:16px">${fmtS(feito)} | ${fmtH(tot)}</div><div class="bar" style="margin-top:8px"><i style="width:${tot?feito/tot*100:0}%"></i><b>${tot?Math.round(feito/tot*100):0}%</b></div></div></div>`;
+  if(c.fmt==='semanal'){const w=new Date().getDay();h+=`<section class="card"><h2>Semana de estudos</h2><p class="mut" style="margin-top:-4px">${fmtS(c.metaSemana||600)} por semana · cerca de ${fmtS(perDay(c))} por dia de estudo</p>${semana(c).map(s=>`<div style="border-top:1px solid var(--line);padding:12px 0"><div class="row"><b style="font-size:17px;${s.w===w?'color:var(--g2)':''}">${WD[s.w]}${s.w===w?' · hoje':''}</b><span class="sp"></span><span class="mut">${fmtS(s.items.reduce((a,b)=>a+b.m,0))}</span></div>${s.items.map(b=>`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><span class="tag" style="background:${b.d.cor};min-height:22px"></span><span class="sp">${esc(b.d.nome)}</span><span class="mut">${fmtS(b.m)}</span>${s.w===w?`<button class="btn sm alt" data-a="estudarDis" data-id="${b.d.id}">▶</button>`:''}</div>`).join('')}</div>`).join('')}</section>`}
+  let a=0;const segs=at.map(d=>{const m=d.meta||60,a0=a,a1=a+m/tot*2*Math.PI;a=a1;return{d,a0,a1,f:Math.min(1,(done[d.id]||0)/m)}});
+  const gap=at.length>1?.012:0;
+  h+=`<section class="card"><h2 class="ctr" style="font-size:24px">Ciclo</h2><div class="donut"><svg viewBox="0 0 300 300" role="img" aria-label="Ciclo de estudos com ${at.length} disciplinas">${segs.map(s=>`<path d="${arc(150,150,72,118,s.a0+gap,s.a1-gap)}" fill="${s.d.cor}" opacity=".75"/><path d="${arc(150,150,122,144,s.a0+gap,s.a1-gap)}" fill="var(--line)"/>${s.f>0?`<path d="${arc(150,150,122,144,s.a0+gap,s.a0+gap+(s.a1-s.a0-2*gap)*s.f)}" fill="var(--g)"/>`:''}`).join('')}<text x="150" y="158" text-anchor="middle" font-size="25" font-weight="800" fill="currentColor">${fmtH(tot)}</text></svg></div>
+  <p class="mut ctr">Anel de dentro: tempo de cada disciplina na volta. Anel de fora: quanto você já fez.</p>
+  ${segs.map(s=>{const m=s.d.meta||60,v=done[s.d.id]||0,nx=nextCiclo(c);return `<div class="li"><span class="tag" style="background:${s.d.cor}"></span><div class="sp"><div class="row" style="gap:6px"><b>${esc(s.d.nome)}</b>${nx&&nx.id===s.d.id?'<span class="chip">próxima</span>':''}${v>=m?'<span class="chip" style="background:var(--soft)">feita</span>':''}</div><div class="mut">${fmtS(Math.min(v,m))} de ${fmtS(m)}</div></div><button class="btn sm alt" data-a="estudarDis" data-id="${s.d.id}" aria-label="Estudar">▶</button></div>`}).join('')}</section>`;
+  return h;
+}
+
+/* ---------- ver mais: páginas ---------- */
+function vRevisoes(c){const r=reviews(c),t=today(),p=r.filter(x=>x.due<=t),f=r.filter(x=>x.due>t);
+  return backBtn+`<h1 class="pt">Revisões</h1><section class="card"><h2>Para hoje e atrasadas</h2>${p.length?p.map(x=>revLi(c,x)).join(''):'<p class="mut">Tudo em dia!</p>'}</section><section class="card"><h2>Próximas</h2>${f.length?f.slice(0,30).map(x=>revLi(c,x)).join(''):'<p class="mut">Nenhuma revisão agendada. Registre um estudo de teoria para agendar.</p>'}</section>`}
+function vPlanos(c){return backBtn+`<h1 class="pt">Planos de Estudo</h1>${concursos().map(x=>`<section class="card"><div class="row" style="flex-wrap:nowrap"><span class="badge" style="background:${x.cor||'#0a6b66'}">${esc(x.nome.slice(0,4))}</span><div class="sp"><b style="font-size:18px">${esc(label(x))}</b><div class="mut">${x.dis.length} disciplinas · ${fmtS(sessoes(x.id).reduce((a,s)=>a+s.min,0))} estudadas${x.prova?' · prova '+fmtBR(x.prova):''}</div></div></div><div class="row" style="margin-top:12px">${x.id===c.id?'<span class="chip">plano aberto</span>':`<button class="btn sm" data-a="abrir" data-id="${x.id}">Abrir</button>`}<button class="btn sm ghost" data-a="editConc" data-id="${x.id}">Editar</button></div></section>`).join('')}<button class="btn" style="width:100%" data-a="novoPlano">+ Novo plano de estudo</button>`}
+function vEstat(c){
+  const ss=sessoes(c.id),t=today(),days=[...Array(14)].map((_,i)=>addD(t,i-13)),per=days.map(d=>ss.filter(s=>s.data===d).reduce((a,s)=>a+s.min,0)),mx=Math.max(60,...per);
+  const rows=c.dis.map(d=>{const x=ss.filter(s=>s.did===d.id);return{d,m:x.reduce((a,s)=>a+s.min,0),ce:x.reduce((a,s)=>a+(+s.certas||0),0),er:x.reduce((a,s)=>a+(+s.erradas||0),0)}}).sort((a,b)=>b.m-a.m);
+  return backBtn+`<h1 class="pt">Estatísticas</h1><section class="card"><h2>Últimos 14 dias</h2><div class="days">${days.map((d,i)=>`<div title="${fmtD(d)}: ${fmtS(per[i])}"><i style="height:${per[i]/mx*100}%;${d===t?'background:var(--g2)':''}"></i><span>${pdate(d).getDate()}</span></div>`).join('')}</div><p class="mut" style="margin-bottom:0">Total: <b style="color:var(--ink)">${fmtS(ss.reduce((a,s)=>a+s.min,0))}</b> em ${new Set(ss.map(s=>s.data)).size} dias de estudo.</p></section>
+  <section class="card"><h2>Por disciplina</h2><table class="stack"><thead><tr><th>Disciplina</th><th class="n">Tempo</th><th class="n">Questões</th><th class="n">Acertos</th></tr></thead><tbody>${rows.map(r=>{const q=r.ce+r.er,p=q?Math.round(r.ce/q*100):null;return `<tr><td>${esc(r.d.nome)}</td><td class="n">${fmtS(r.m)}</td><td class="n">${q||'—'}</td><td class="n" style="${p!=null&&p<60?'color:var(--co);font-weight:700':''}">${p!=null?p+'%':'—'}</td></tr>`}).join('')}</tbody></table><p class="mut" style="margin-bottom:0">Acertos abaixo de 60% ficam em vermelho: são seus pontos de atenção.</p></section>`}
+let histN=25;
+function vHist(c){const ss=sessoes(c.id);return backBtn+`<h1 class="pt">Histórico</h1><section class="card">${ss.length?ss.slice(0,histN).map(s=>sesLi(c,s)).join('')+(ss.length>histN?`<button class="link" data-a="mais">Ver mais <b>↓</b></button>`:''):'<p class="mut">Nenhum registro ainda.</p>'}</section>`}
+
+/* ---------- aulas ---------- */
+const READY={};let aView='pronta';
+function loadReady(k){if(!k||READY[k]!==undefined)return;READY[k]=null;fetch('aulas/'+k+'.json').then(r=>r.ok?r.json():{}).then(j=>{READY[k]=j||{};if(tab==='aula'||tab==='aulas')render()}).catch(()=>{READY[k]={}})}
+const ready=(d,t)=>{const k=libKey(d.nome);loadReady(k);const R=k&&READY[k];return R?R[norm(t.n)]||null:null};
+let tts=null,ttsSt='idle',assets=null,aDis=null,aRef={did:null,tid:null},aLoad=null,aErr='',aRate=1,aAbort=null;
+const aulaDoc=tid=>docs.get('a_'+tid);
+const mats=(cid,did,tid)=>[...docs.values()].filter(x=>x.kind==='m'&&x.cid===cid&&x.did===did&&(tid===undefined||x.tid===tid)).sort((a,b)=>b.ts-a.ts);
+const safeUrl=u=>/^https:\/\/[^\s<>"']+$/i.test(u)?u:null;
+function vAulas(c){
+  if(!c.dis.length)return backBtn+'<div class="card empty">Cadastre disciplinas no Edital primeiro.</div>';
+  if(!aDis||!disOf(c,aDis))aDis=(nextCiclo(c)||c.dis[0]).id;const d=disOf(c,aDis),ms=mats(c.id,d.id);
+  return backBtn+`<h1 class="pt">Aulas</h1><div class="psel"><label for="aSel">Disciplina</label><select id="aSel">${c.dis.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>
+  <section class="card"><h2>Tópicos</h2><p class="mut" style="margin-top:-4px">Toque num tópico para abrir a aula escrita, ouvir em áudio, ver videoaulas e materiais.</p>
+  ${d.top.map(t=>{const a=aulaDoc(t.id)||ready(d,t),lk=(t.links||[]).length,pm=mats(c.id,d.id,t.id).length;return `<button class="tpa" data-a="abrirAula" data-id="${d.id}" data-n="${t.id}"><span style="width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;color:#fff;background:${t.ok?'var(--g)':'var(--line)'}">${t.ok?'✓':''}</span><span class="sp">${esc(t.n)}</span><span class="ics">${a?'<span>AULA</span>':''}${lk?`<span>${lk} VÍDEO${lk>1?'S':''}</span>`:''}${pm?'<span>PDF</span>':''}</span><span style="color:var(--g)">›</span></button>`}).join('')||'<p class="mut">Nenhum tópico. Adicione no Edital.</p>'}</section>
+  <section class="card"><div class="row"><h2 style="margin:0">Apostilas e PDFs da disciplina</h2></div>${matsHtml(c,d,null)}</section>`;
+}
+function matsHtml(c,d,t){const ms=mats(c.id,d.id,t?t.id:null);
+  return (ms.length?ms.map(m=>`<div class="li"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--co)" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><div class="sp"><a href="#" data-a="abrirPdf" data-id="${esc(m.aid)}" style="color:var(--ink);font-weight:700">${esc(m.nome)}</a><div class="mut">${(m.size/1048576).toFixed(1)} MB · ${fmtD(ymd(new Date(m.ts)))}</div></div><a class="btn sm alt" style="display:grid;place-items:center;text-decoration:none" href="#" data-a="abrirPdf" data-id="${esc(m.aid)}">Abrir</a><button class="btn sm ghost" data-a="delPdf" data-id="${m.id}" aria-label="Apagar PDF">×</button></div>`).join(''):'<p class="mut">Nenhum PDF ainda.</p>')+
+  (assets?`<label class="btn alt" style="display:inline-grid;place-items:center;margin-top:10px;cursor:pointer">+ Enviar PDF<input type="file" accept="application/pdf" data-up="${d.id}" data-ut="${t?t.id:''}" style="display:none"></label><span class="mut" id="upMsg" style="margin-left:10px"></span>`:'<p class="mut">Este navegador não permite guardar arquivos.</p>');
+}
+function vAula(c){
+  const d=disOf(c,aRef.did),t=d&&d.top.find(x=>x.id===aRef.tid);if(!t)return vAulas(c);
+  const a=aulaDoc(t.id),P=ready(d,t),both=!!(a&&P);if(!both)aView=P?'pronta':'claude';const A=aView==='pronta'?P:(a&&a.aula),lk=t.links||[];
+  let h=`<button class="back" data-a="tab" data-id="aulas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 6l-6 6 6 6"/></svg>Aulas · ${esc(d.nome)}</button>
+  <h1 style="font-size:clamp(26px,7vw,34px);margin:6px 0 12px">${esc(t.n)}</h1>
+  <div class="row" style="margin-bottom:16px"><button class="btn sm" data-a="estudarTop">▶ Cronometrar</button><button class="btn sm ${t.ok?'alt':'ghost'}" data-a="okTop">${t.ok?'✓ Concluído':'Marcar concluído'}</button><button class="btn sm ghost" data-a="questoesTop">Questões</button></div>`;
+  if(A&&tts)h+=`<div class="player" id="player"></div>`;
+  h+=`<section class="card aula"><div class="row"><h2 style="margin:0">Aula escrita</h2><span class="sp"></span>${aView==='claude'&&a&&!aLoad?`<button class="btn sm ghost" data-a="gerarAula">Refazer</button>`:''}</div>${both?`<div class="seg" style="margin-top:12px"><button data-a="aView" data-id="pronta" aria-pressed="${aView==='pronta'}">Aula pronta</button><button data-a="aView" data-id="claude" aria-pressed="${aView==='claude'}">Versão do Claude</button></div>`:''}`;
+  if(aLoad===t.id)h+=`<div class="empty"><div class="spin"></div>Preparando sua aula sobre este tópico… leva uns 20 segundos.<div style="margin-top:10px"><button class="btn sm ghost" data-a="cancelAula">Cancelar</button></div></div>`;
+  else if(A)h+=aulaHtml(A)+(aView==='pronta'?`<p class="mut" style="margin:16px 0 0">Aula pronta do app. Confira artigos de lei no texto oficial.</p>${!a?`<button class="btn sm alt" style="margin-top:12px" data-a="gerarAula" ${samp?'':'disabled'}>Pedir outra explicação ao Claude</button>`:''}`:`<p class="mut" style="margin:16px 0 0">Aula gerada pelo Claude${a.banca?' com foco na banca '+esc(a.banca):''}. Confira artigos de lei no texto oficial.</p>`);
+  else h+=`<p class="mut">Ainda não há aula para este tópico. O Claude escreve uma aula completa: explicação, exemplos, pegadinhas que a banca costuma cobrar e um resumo para revisar.</p>${aErr?`<p style="color:var(--co)">${esc(aErr)}</p>`:''}<button class="btn" data-a="gerarAula" ${samp?'':'disabled'}>Gerar aula</button>${sampReady&&!samp?'<p class="mut">Configure sua chave de IA em Ver mais → Configurações para usar esta função.</p>':''}`;
+  h+=`</section><section class="card"><h2>Videoaulas</h2>${lk.length?lk.map((l,i)=>`<div class="li"><svg width="28" height="28" viewBox="0 0 24 24" fill="#e5533d"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9v6l5-3z" fill="#fff"/></svg><a class="sp" href="${esc(l.u)}" target="_blank" rel="noopener" style="color:var(--ink);font-weight:700">${esc(l.t||l.u)}</a><button class="btn sm ghost" data-a="delLink" data-id="${i}" aria-label="Remover vídeo">×</button></div>`).join(''):'<p class="mut">Nenhum vídeo salvo. Os vídeos abrem no YouTube.</p>'}
+  <div class="g2" style="margin-top:10px"><input class="in" id="lkT" placeholder="Título (opcional)"><input class="in" id="lkU" placeholder="Cole o link https://…" inputmode="url"></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-a="addLink">Salvar vídeo</button><a class="btn sm ghost" style="display:grid;place-items:center;text-decoration:none" href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.n+' '+d.nome+' concurso')}" target="_blank" rel="noopener">Buscar no YouTube</a></div></section>
+  <section class="card"><h2>Materiais deste tópico</h2>${matsHtml(c,d,t)}</section>`;
+  setTimeout(updPlayer,0);
+  return h;
+}
+const paras=s=>String(s||'').split(/\n{1,}/).map(x=>x.trim()).filter(Boolean);
+function aulaHtml(A){return `${paras(A.introducao).map(p=>`<p>${esc(p)}</p>`).join('')}
+  ${(A.secoes||[]).map(s=>`<h3>${esc(s.titulo)}</h3>${paras(s.texto).map(p=>`<p>${esc(p)}</p>`).join('')}`).join('')}
+  ${(A.exemplos||[]).length?`<div class="box"><b>Exemplos</b><ul>${A.exemplos.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${(A.pegadinhas||[]).length?`<div class="warn"><b>Como a banca cobra (atenção!)</b><ul>${A.pegadinhas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${(A.resumo||[]).length?`<h3>Resumo para revisar</h3><ul>${A.resumo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`}
+function updPlayer(){const p=$('#player');if(!p)return;const on=ttsSt==='speaking'||ttsSt==='paused';
+  p.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2.2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><b class="sp" style="font-size:15px">${ttsSt==='speaking'?'Ouvindo a aula…':ttsSt==='paused'?'Pausado':'Ouvir a aula'}</b>
+  ${on?`<button class="btn sm alt" data-a="${ttsSt==='paused'?'resAudio':'pauAudio'}">${ttsSt==='paused'?'Continuar':'Pausar'}</button><button class="btn sm ghost" data-a="stopAudio">Parar</button>`:`<button class="btn sm" data-a="ouvir">▶ Ouvir</button>`}
+  <button class="btn sm ghost" data-a="rate" aria-label="Velocidade">${aRate}x</button>`}
+function aulaLines(A){const L=[];const push=s=>{s=String(s||'').trim();while(s.length>1800){let k=s.lastIndexOf('. ',1800);if(k<400)k=1800;L.push(s.slice(0,k+1));s=s.slice(k+1).trim()}if(s)L.push(s)};
+  push(A.titulo||'');paras(A.introducao).forEach(push);(A.secoes||[]).forEach(s=>{push(s.titulo+'.');paras(s.texto).forEach(push)});
+  if((A.exemplos||[]).length)push('Exemplos. '+A.exemplos.join(' '));if((A.pegadinhas||[]).length)push('Atenção ao que a banca cobra. '+A.pegadinhas.join(' '));if((A.resumo||[]).length)push('Resumo. '+A.resumo.join(' '));
+  return L.map(text=>({text,language:'pt-BR'}))}
+async function gerarAula(c){
+  const d=disOf(c,aRef.did),t=d.top.find(x=>x.id===aRef.tid);if(!samp||!t)return;
+  aLoad=t.id;aErr='';render();aAbort=new AbortController();
+  const banca=c.banca||'';
+  const prompt=`Você é um professor de cursinho preparatório para concursos, didático e direto.
+Escreva uma AULA COMPLETA em português do Brasil sobre o tópico "${t.n}", da disciplina "${d.nome}", para quem estuda para "${c.nome}${c.cargo?' — '+c.cargo:''}"${banca?`, banca ${banca}`:''}.
+Explique do zero, com linguagem simples, mas com a profundidade cobrada em prova. Cite artigos de lei vigentes quando houver (sem inventar números).
+Estrutura: introdução curta; de 3 a 6 seções com título e texto (parágrafos separados por \n); 3 a 5 exemplos práticos; 3 a 6 pegadinhas e jeitos como a banca costuma cobrar; resumo de 5 a 8 itens curtos para revisão.
+Responda SOMENTE com JSON válido, sem texto fora dele:
+{"titulo":"...","introducao":"...","secoes":[{"titulo":"...","texto":"..."}],"exemplos":["..."],"pegadinhas":["..."],"resumo":["..."]}`;
+  try{const r=await samp(prompt,{signal:aAbort.signal,modelTier:'default',cache:false});const s=r.text,i=s.indexOf('{'),j=s.lastIndexOf('}');const A=JSON.parse(s.slice(i,j+1));
+    if(!A||!Array.isArray(A.secoes)||!A.secoes.length)throw new Error('vazio');
+    const clean={titulo:String(A.titulo||t.n),introducao:String(A.introducao||''),secoes:A.secoes.filter(x=>x&&x.titulo).map(x=>({titulo:String(x.titulo),texto:String(x.texto||'')})),exemplos:(A.exemplos||[]).map(String),pegadinhas:(A.pegadinhas||[]).map(String),resumo:(A.resumo||[]).map(String)};
+    put({id:'a_'+t.id,kind:'a',cid:c.id,did:d.id,tid:t.id,ts:Date.now(),banca,aula:clean});aView='claude';toast('Aula pronta!')}
+  catch(e){if(!(e&&e.name==='AbortError'))aErr=e&&['no_key','bad_key','credit','net'].includes(e.code)?aiErr(e):e&&e.code==='not_granted'?'Você não autorizou o uso do Claude neste app. Toque em Gerar e permita.':e&&e.code==='rate_limited'?'Muitas solicitações seguidas. Espere um pouco.':'Não consegui preparar a aula agora. Tente de novo.'}
+  aLoad=null;aAbort=null;if(tab==='aula')render();
+}
+
+/* ---------- questões ---------- */
+let qz={src:'banco',st:'idle',qs:[],ans:{},cid:null,did:'',tid:'',banca:'',n:5,start:0,err:'',modo:'novo',saved:false};let qAbort=null;const LET='ABCDE';
+function vQuestoes(c){
+  if(!c.dis.length)return backBtn+`<div class="card empty">Cadastre disciplinas no Edital primeiro.</div>`;
+  if(qz.cid!==c.id)qz={src:'banco',st:'idle',qs:[],ans:{},cid:c.id,did:c.dis[0].id,tid:'',banca:BANCAS.find(b=>norm(c.banca||'').includes(norm(b)))||'FCC',n:5,start:0,err:'',modo:'novo',saved:false};
+  const d=disOf(c,qz.did)||c.dis[0],er=erros(c.id);
+  let h=backBtn+`<h1 class="pt">Questões</h1><div class="seg" style="margin-bottom:14px"><button data-a="qSrc" data-id="banco" aria-pressed="${qz.src==='banco'}">Banco do app</button><button data-a="qSrc" data-id="claude" aria-pressed="${qz.src==='claude'}">Gerar com Claude</button></div><section class="card">
+    <div class="g2"><div><label class="f" for="qDis" style="margin-top:0">Disciplina</label><select class="in" id="qDis">${c.dis.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div><div style="${qz.src==='banco'?'display:none':''}"><label class="f" for="qBanca" style="margin-top:0">Estilo da banca</label><select class="in" id="qBanca">${BANCAS.map(b=>`<option ${b===qz.banca?'selected':''}>${b}</option>`).join('')}</select></div></div>
+    <label class="f" for="qTop">Tópico</label><select class="in" id="qTop"><option value="">Tópicos variados da disciplina</option>${d.top.map(x=>`<option value="${x.id}" ${x.id===qz.tid?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
+    <label class="f">Quantidade</label><div class="seg">${[5,10].map(k=>`<button data-a="qN" data-id="${k}" aria-pressed="${qz.n===k}">${k} questões</button>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-a="${qz.src==='banco'?'bancoQ':'gerar'}" ${qz.st==='loading'?'disabled':''}>${qz.src==='banco'?'Começar':'Gerar questões'}</button>${er.length?`<button class="btn alt" data-a="refazer">Caderno de erros (${er.length})</button>`:''}</div>
+    <p class="mut" style="margin-bottom:0">${qz.src==='banco'?'Questões prontas do app, com gabarito comentado. Funcionam sem gerar nada. ':''}Questões inéditas criadas pelo Claude no estilo da banca — não são questões oficiais de provas anteriores. Para provas reais, use o <a href="https://www.qconcursos.com/questoes-de-concursos" style="color:var(--g2)">QConcursos</a> ou o <a href="https://www.tecconcursos.com.br/questoes" style="color:var(--g2)">TEC Concursos</a>.</p>
+    ${sampReady&&!samp?`<p class="chip co" style="margin-top:10px;white-space:normal">Configure sua chave de IA em Ver mais → Configurações para usar esta função.</p>`:''}</section>`;
+  if(qz.st==='loading')h+=`<div class="card empty"><div class="spin"></div>${qz.src==='banco'?'Separando as questões…':'Criando '+qz.n+' questões no estilo '+esc(qz.banca)+'…'}<div style="margin-top:12px"><button class="btn sm ghost" data-a="qCancel">Cancelar</button></div></div>`;
+  if(qz.st==='error')h+=`<div class="card"><p style="color:var(--co);margin:0 0 10px">${esc(qz.err)}</p><button class="btn sm alt" data-a="${qz.src==='banco'?'qSrc':'gerar'}" data-id="claude">${qz.src==='banco'?'Gerar com Claude':'Tentar de novo'}</button></div>`;
+  if(qz.st==='ready'){const resp=Object.keys(qz.ans).length,cert=qz.qs.filter((q,i)=>qz.ans[i]===q.correta).length;
+    h+=qz.qs.map((q,i)=>{const a=qz.ans[i],dn=a!=null,dd=disOf(c,q.did);return `<article class="card"><div class="row"><span class="chip">Questão ${i+1}</span><span class="mut">${esc(q.banca||'')}${dd?' · '+esc(dd.nome):''}</span></div><div style="white-space:pre-wrap;margin:10px 0 12px">${esc(q.enunciado)}</div>
+      ${q.alternativas.map((t,j)=>`<button class="opt ${dn&&j===q.correta?'cert':''} ${dn&&j===a&&a!==q.correta?'err':''}" data-a="resp" data-id="${i}" data-n="${j}" ${dn?'disabled':''}><span class="lt">${q.ce?'':LET[j]}</span><span>${esc(t)}</span></button>`).join('')}
+      ${dn?`<div class="com"><b style="color:${a===q.correta?'#1fae7a':'var(--co)'}">${a===q.correta?'Você acertou.':'Resposta: '+(q.ce?q.alternativas[q.correta]:LET[q.correta])+'.'}</b> ${esc(q.comentario)}</div>`:''}</article>`}).join('');
+    h+=`<div class="card"><div class="row"><div class="sp"><b>${cert} de ${qz.qs.length} certas</b><div class="mut">${resp<qz.qs.length?`Faltam ${qz.qs.length-resp}.`:'Lista concluída.'} As erradas vão para o caderno de erros.</div></div>${qz.saved?'<span class="chip">salvo</span>':`<button class="btn" data-a="qSalvar" ${resp?'':'disabled'}>Salvar</button>`}</div><button class="btn alt" style="width:100%;margin-top:12px" data-a="${qz.src==='banco'?'bancoQ':'gerar'}">${qz.src==='banco'?'Outra lista':'Gerar outra lista'}</button></div>`}
+  return h;
+}
+function parseQs(text,ce){const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('formato');const o=JSON.parse(text.slice(a,b+1));const list=Array.isArray(o)?o:o.questoes;
+  return list.filter(q=>q&&typeof q.enunciado==='string'&&Array.isArray(q.alternativas)&&q.alternativas.length>=2&&Number.isInteger(+q.correta)&&+q.correta>=0&&+q.correta<q.alternativas.length).map(q=>({enunciado:String(q.enunciado),alternativas:q.alternativas.map(x=>String(x).replace(/^\s*[A-Ea-e]\)\s*/,'')),correta:+q.correta,comentario:String(q.comentario||''),ce}))}
+async function gerar(c){
+  if(!samp){qz.st='error';qz.err=sampReady?'Configure sua chave de IA em Ver mais → Configurações para usar esta função.':'Configure sua chave de IA em Ver mais → Configurações.';render();return}
+  const d=disOf(c,qz.did),tp=qz.tid?d.top.find(x=>x.id===qz.tid):null,ce=qz.banca==='Cebraspe';
+  qz.src='claude';qz.st='loading';qz.qs=[];qz.ans={};qz.modo='novo';qz.saved=false;render();
+  const prompt=`Você é um elaborador experiente de questões de concursos públicos brasileiros.
+Crie ${qz.n} questões INÉDITAS no estilo da banca ${qz.banca}, para "${c.nome}${c.cargo?' — '+c.cargo:''}".
+Disciplina: ${d.nome}.
+${tp?`Tópico: ${tp.n}.`:`Distribua entre estes tópicos: ${d.top.map(t=>t.n).join('; ')||'os principais da disciplina'}.`}
+${ce?'Formato Cebraspe: cada questão é um item para julgar Certo ou Errado; use alternativas ["Certo","Errado"] e correta 0 para Certo ou 1 para Errado. Equilibre certos e errados.':'Múltipla escolha com 5 alternativas e só uma correta. Varie a posição da correta. Não escreva letras no início das alternativas.'}
+Imite o jeito de cobrar da banca. Use a legislação brasileira vigente. Não copie questões reais.
+Em "comentario", explique o gabarito em até 3 frases, citando artigo de lei quando houver.
+Responda SOMENTE com JSON válido, sem texto fora dele:
+{"questoes":[{"enunciado":"...","alternativas":["...","..."],"correta":0,"comentario":"..."}]}`;
+  qAbort=new AbortController();
+  try{const r=await samp(prompt,{signal:qAbort.signal,modelTier:'default',cache:false});const qs=parseQs(r.text,ce).map(q=>({...q,did:d.id,tid:tp?tp.id:null,banca:qz.banca}));if(!qs.length)throw new Error('vazio');qz.qs=qs;qz.st='ready';qz.start=Date.now()}
+  catch(e){if(e&&e.name==='AbortError')qz.st='idle';else{qz.st='error';qz.err=e&&['no_key','bad_key','credit','net'].includes(e.code)?aiErr(e):e&&e.code==='not_granted'?'Você não autorizou o uso do Claude neste app. Toque em Gerar de novo e permita.':e&&e.code==='rate_limited'?'Muitas solicitações seguidas. Espere um pouco.':'Não consegui montar as questões desta vez. Tente de novo.'}}
+  qAbort=null;if(tab==='questoes')render();
+}
+function salvarQz(c){const by={};qz.qs.forEach((q,i)=>{if(qz.ans[i]==null)return;by[q.did]=by[q.did]||{c:0,e:0,tid:q.tid};qz.ans[i]===q.correta?by[q.did].c++:by[q.did].e++});
+  const ks=Object.keys(by),min=Math.max(1,Math.round((Date.now()-qz.start)/60000));
+  ks.forEach(k=>put({id:uid(),kind:'s',cid:c.id,did:k,tid:by[k].tid,min:Math.max(1,Math.round(min/ks.length)),data:today(),ts:Date.now(),tipo:'questoes',certas:String(by[k].c),erradas:String(by[k].e),paginas:'',nota:qz.modo==='erros'?'Caderno de erros':'Questões estilo '+qz.banca,revs:{}}));
+  qz.saved=true;toast('Resultado salvo');render()}
+
+/* ---------- IA com chave própria ---------- */
+const AI={get key(){return ls.get('me_ai_key','')},get model(){return ls.get('me_ai_model','claude-haiku-5-5')}};
+function makeSamp(){return async function(prompt,opts={}){const k=AI.key;if(!k)throw{code:'no_key'};
+  const body={model:AI.model,max_tokens:opts.maxTokens||8000,messages:[{role:'user',content:prompt}]};if(opts.web)body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:opts.web}];
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}catch(e){if(e&&e.name==='AbortError')throw e;throw{code:'net'}}
+  const j=await r.json().catch(()=>null);const msg=(j&&j.error&&j.error.message)||'';
+  if(r.status===401||r.status===403)throw{code:'bad_key'};if(r.status===429)throw{code:'rate_limited'};if(/credit/i.test(msg))throw{code:'credit'};if(!r.ok||!j)throw{code:'api',message:msg};
+  return{text:(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}}}
+function aiErr(e){const c=e&&e.code;return c==='no_key'?'Configure sua chave de IA em Ver mais → Configurações.':c==='bad_key'?'Chave de IA inválida. Confira em Configurações.':c==='credit'?'Sua conta da API está sem créditos.':c==='net'?'Sem conexão com a internet.':c==='rate_limited'?'Muitas solicitações seguidas. Espere um pouco.':'Não consegui agora. Tente de novo.'}
+function makeTts(){if(!('speechSynthesis' in window))return null;const S=window.speechSynthesis;let cb=null,rate=1,st='idle';const set=s=>{st=s;cb&&cb({state:s})};
+  const voice=()=>{const V=S.getVoices();return V.find(v=>/pt[-_]BR/i.test(v.lang))||V.find(v=>/^pt/i.test(v.lang))};
+  return{onState(f){cb=f},speak(lines){S.cancel();const L=Array.isArray(lines)?lines:[{text:String(lines)}];return new Promise(res=>{let i=0;const next=()=>{if(st==='idle'&&i>0){res();return}if(i>=L.length){set('idle');res();return}const u=new SpeechSynthesisUtterance(L[i].text);u.lang='pt-BR';const v=voice();if(v)u.voice=v;u.rate=L[i].rate||rate;u.onend=u.onerror=()=>{i++;next()};S.speak(u)};set('speaking');next()})},
+    pause(){S.pause();set('paused')},resume(){S.resume();set('speaking')},stop(){set('idle');S.cancel()},setRate(r){rate=r}}}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('meus-estudos',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbDo(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+function makeAssets(){if(!window.indexedDB)return null;return{async upload(f){const id='pdf_'+uid();await idbDo('readwrite',s=>s.put(f,id));return{id,sizeBytes:f.size}},async delete(id){await idbDo('readwrite',s=>s.delete(id))}}}
+async function abrirPdf(id){const w=window.open('','_blank');try{const b=await idbDo('readonly',s=>s.get(id));if(!b){if(w)w.close();toast('Arquivo não encontrado neste aparelho');return}const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();toast('Não consegui abrir o arquivo')}}
+
+/* ---------- editais ---------- */
+let edLoad=false,edErr='';
+async function atualizarEditais(manual){if(edLoad)return;if(!samp){if(manual){edErr=aiErr({code:'no_key'});render()}return}edLoad=true;edErr='';if(tab==='editais')render();
+  const atual=feedItems().map(({id,nome,match,status,resumo,vagas,banca,datas,fonte,fonteNome})=>({id,nome,match,status,resumo,vagas,banca,datas,fonte,fonteNome}));const hoje=today();
+  const prompt=`Hoje é ${hoje}. Pesquise na web a situação mais recente destes concursos públicos brasileiros e atualize os dados. Use fontes oficiais (órgãos, bancas, Diários Oficiais) e sites de notícias de concursos, confirmando em mais de uma fonte quando possível. Não invente nada; previsões devem ser ditas como previsão.
+Dados atuais (JSON): ${JSON.stringify(atual)}
+Para cada item, mantenha "id", "nome" e "match" iguais. Atualize "status" (um destes: previsto, autorizado, banca, publicado, inscricoes, provas, andamento, encerrado), "resumo" (1 a 2 frases em português), "vagas", "banca", "datas", "fonte" (URL https) e "fonteNome". Marque "mudou": true apenas se houve novidade real em relação aos dados atuais.
+Responda SOMENTE com JSON válido: {"editais":[{"id":"...","nome":"...","match":"...","status":"...","resumo":"...","vagas":"...","banca":"...","datas":"...","fonte":"https://...","fonteNome":"...","mudou":false}]}`;
+  try{const r=await samp(prompt,{web:8,maxTokens:6000});const s=r.text,i=s.indexOf('{'),j=s.lastIndexOf('}');const o=JSON.parse(s.slice(i,j+1));const L=Array.isArray(o.editais)?o.editais:[];
+    const old=new Map(feedItems().map(f=>[f.id,f]));const out=[];let novos=0;
+    for(const f of old.values()){const n=L.find(x=>x&&x.id===f.id);if(n&&n.mudou&&typeof n.resumo==='string'){novos++;out.push({id:f.id,nome:f.nome,match:f.match,status:ST[n.status]?n.status:f.status,resumo:String(n.resumo),vagas:String(n.vagas||''),banca:String(n.banca||''),datas:String(n.datas||''),fonte:safeUrl(String(n.fonte||''))||f.fonte||'',fonteNome:String(n.fonteNome||''),atualizado:hoje})}else out.push(f)}
+    out.push({id:'_meta',verificado:hoje});FEED=out;ls.set('me_feed',FEED);if(manual)toast(novos?novos+' concurso(s) com novidade':'Nenhuma novidade desde a última busca')}
+  catch(e){edErr=aiErr(e);if(manual)toast(edErr)}
+  edLoad=false;render()}
+function autoEditais(){const m=(FEED||[]).find(f=>f.id==='_meta');if(samp&&(!m||!m.verificado||addD(m.verificado,7)<=today()))atualizarEditais(false)}
+function vConfig(){const k=AI.key;return backBtn+`<h1 class="pt">Configurações</h1>
+  <section class="card"><h2>Chave de IA</h2><p class="mut" style="margin-top:-4px">Com sua chave da API do Claude, o app gera aulas e questões novas, corrige redações e atualiza os editais sozinho. Sem a chave, todo o resto funciona normalmente.</p>
+  <label class="f" for="cfKey">Sua chave (começa com sk-ant-)</label><input class="in" id="cfKey" type="password" autocomplete="off" placeholder="${k?'Chave salva: ••••'+esc(k.slice(-4)):'Cole a chave aqui'}">
+  <label class="f" for="cfModel">Modelo</label><select class="in" id="cfModel"><option value="claude-haiku-5-5" ${AI.model==='claude-haiku-5-5'?'selected':''}>Haiku — mais rápido e barato</option><option value="claude-sonnet-5-5" ${AI.model==='claude-sonnet-5-5'?'selected':''}>Sonnet — melhor qualidade, custa mais</option></select>
+  <div class="row" style="margin-top:14px"><button class="btn" data-a="cfSalvar">Salvar</button><button class="btn alt" data-a="cfTestar" ${k?'':'disabled'}>Testar</button>${k?'<button class="btn ghost" style="color:var(--co)" data-a="cfApagar">Apagar chave</button>':''}</div><p class="mut" id="cfMsg" style="margin-bottom:0"></p></section>
+  <section class="card"><h2>Como conseguir a chave</h2><ol style="padding-left:20px;line-height:1.7;margin:0"><li>Entre em <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--g2)">platform.claude.com</a> e crie sua conta.</li><li>Adicione créditos em Billing. A cobrança é por uso: cada aula, lista de questões ou correção gasta um pouco.</li><li>Em API Keys, crie uma chave, copie e cole aqui.</li></ol><p class="mut" style="margin-bottom:0">A chave fica salva só neste aparelho. Não compartilhe com ninguém e não use este app em computador de outras pessoas com a chave salva.</p></section>`}
+
+/* ---------- editais (lista) ---------- */
+const ST={previsto:['Previsto','#8a94a0'],autorizado:['Autorizado','#2b7fd6'],banca:['Banca definida','#7a52c7'],publicado:['Edital publicado','#00a37a'],inscricoes:['Inscrições abertas','#00cc9a'],provas:['Provas marcadas','#e0861f'],andamento:['Em andamento','#5b6b78'],encerrado:['Encerrado','#9aa3ab']};
+const edSeen=()=>ls.get('me_ed_seen',{});
+const feedItems=()=>(FEED||[]).filter(f=>f.id!=='_meta'&&f.nome).sort((a,b)=>(b.atualizado||'').localeCompare(a.atualizado||''));
+const feedFor=c=>feedItems().find(f=>f.match&&norm(f.match)===norm(c.nome));
+const isNew=f=>f.atualizado&&(edSeen()[f.id]||'')<f.atualizado;
+function edCard(f,full){const s=ST[f.status]||[f.status||'—','#8a94a0'],u=safeUrl(f.fonte||'');
+  return `<section class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="sp"><h2 style="font-size:20px;margin:0 0 6px">${esc(f.nome)}</h2><span class="chip" style="border-color:${s[1]};color:${s[1]}">${esc(s[0])}</span>${isNew(f)?' <span class="chip co">Novidade</span>':''}</div></div>
+  <p style="margin:10px 0 8px">${esc(f.resumo||'')}</p>
+  ${[['Vagas',f.vagas],['Banca',f.banca],['Datas',f.datas]].filter(x=>x[1]).map(x=>`<div class="mut" style="font-size:15px"><b style="color:var(--ink)">${x[0]}:</b> ${esc(x[1])}</div>`).join('')}
+  <div class="row mut" style="margin-top:10px;font-size:13px"><span class="sp">Atualizado em ${f.atualizado?fmtBR(f.atualizado):'—'}</span>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--g2);font-weight:700">Ver fonte${f.fonteNome?' ('+esc(f.fonteNome)+')':''}</a>`:''}</div></section>`}
+function vEditais(c){
+  const meta=(FEED||[]).find(f=>f.id==='_meta'),L=feedItems(),mine=feedFor(c);
+  const seen=edSeen();L.forEach(f=>{if(f.atualizado)seen[f.id]=f.atualizado});setTimeout(()=>ls.set('me_ed_seen',seen),1500);
+  if(FEED===null)return backBtn+`<h1 class="pt">Editais</h1><div class="card empty"><div class="spin"></div>Carregando…</div>`;
+  return backBtn+`<h1 class="pt">Editais</h1><p class="mut ctr" style="margin-top:-6px">${samp?'Atualizado sozinho uma vez por semana quando você abre o app':'Configure sua chave de IA para atualizar sozinho'}${meta&&meta.verificado?' · última busca em '+fmtBR(meta.verificado):''}.</p>
+  <div class="ctr" style="margin-bottom:10px">${edLoad?'<div class="spin"></div><span class="mut">Buscando novidades nos sites de concursos… pode levar 1 minuto.</span>':`<button class="btn sm alt" data-a="edAtualizar">Atualizar agora</button>`}${edErr?`<p style="color:var(--co)">${esc(edErr)}</p>`:''}</div>
+  ${mine?`<p style="font-weight:800;margin:14px 2px 8px">Seu plano atual</p>`+edCard(mine,true):''}
+  <p style="font-weight:800;margin:14px 2px 8px">Todos os concursos acompanhados</p>${L.filter(f=>f!==mine).map(f=>edCard(f)).join('')||'<div class="card empty">Nenhuma informação ainda.</div>'}
+  <p class="mut" style="font-size:13px">As informações vêm de sites oficiais e de notícias de concursos. Previsões podem mudar: confirme sempre no edital oficial.</p>`}
+
+/* ---------- banco de questões ---------- */
+const QB={};
+function loadQB(k){if(!k)return Promise.resolve({});if(QB[k]&&QB[k].then)return QB[k];if(QB[k])return Promise.resolve(QB[k]);QB[k]=fetch('questoes/'+k+'.json').then(r=>r.ok?r.json():{}).then(j=>{QB[k]=j||{};return QB[k]}).catch(()=>{QB[k]={};return QB[k]});return QB[k]}
+async function bankFor(d,tid){const j=await loadQB(libKey(d.nome))||{};const tops=tid?d.top.filter(t=>t.id===tid):d.top;const out=[];for(const t of tops)(j[norm(t.n)]||[]).forEach((q,i)=>out.push({enunciado:q.e,alternativas:q.a,correta:q.c,comentario:q.x||'',ce:!!q.ce,did:d.id,tid:t.id,banca:'Banco do app',qid:t.id+'_'+i}));return out}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function bancoQ(c){const d=disOf(c,qz.did)||c.dis[0];qz.st='loading';qz.src='banco';render();const qs=await bankFor(d,qz.tid||null);
+  if(!qs.length){qz.st='error';qz.err='Ainda não há questões prontas para '+(qz.tid?'este tópico':'esta disciplina')+'. Use “Gerar com Claude”.';render();return}
+  qz.qs=shuffle(qs).slice(0,qz.n);qz.ans={};qz.modo='novo';qz.saved=false;qz.st='ready';qz.start=Date.now();render()}
+
+/* ---------- simulados ---------- */
+let sim=ls.get('me_sim',null),simCfg={n:40,min:120},simMsg='';
+const saveSim=()=>ls.set('me_sim',sim);
+function vSimulados(c){
+  if(sim&&sim.cid===c.id)return sim.fim?vSimRes(c):vSimRun(c);
+  const hist=[...docs.values()].filter(x=>x.kind==='sim'&&x.cid===c.id).sort((a,b)=>a.ts-b.ts),last=hist.slice(-10);
+  return backBtn+`<h1 class="pt">Simulados</h1><section class="card"><h2>Novo simulado</h2><p class="mut" style="margin-top:-4px">Questões do banco do app, distribuídas entre as disciplinas do seu plano, com tempo de prova. Só aparece o resultado no final, como na prova de verdade.</p>
+  <label class="f">Quantidade de questões</label><div class="pills">${[20,40,60,80].map(n=>`<button class="pill" data-a="simN" data-id="${n}" aria-pressed="${simCfg.n===n}">${n}</button>`).join('')}</div>
+  <label class="f">Tempo de prova</label><div class="pills">${[30,60,120,180,270].map(m=>`<button class="pill" data-a="simT" data-id="${m}" aria-pressed="${simCfg.min===m}">${m<60?m+' min':(m%60?Math.floor(m/60)+'h'+(m%60):m/60+'h')}</button>`).join('')}</div>
+  <button class="btn" style="width:100%;margin-top:16px" data-a="simStart">Começar simulado</button>${simMsg?`<p class="mut">${esc(simMsg)}</p>`:''}</section>
+  <section class="card"><h2>Sua evolução</h2>${hist.length?`<div class="days" style="height:120px">${last.map(s=>{const p=Math.round(s.certas/s.n*100);return `<div title="${fmtD(ymd(new Date(s.ts)))}: ${p}%"><b style="font-size:11px">${p}%</b><i style="height:${p}%;${p>=70?'':'background:var(--co)'}"></i><span>${new Date(s.ts).getDate()}/${new Date(s.ts).getMonth()+1}</span></div>`}).join('')}</div>
+   ${hist.slice().reverse().slice(0,8).map(s=>`<div class="li"><div class="sp"><b>${s.certas} de ${s.n} certas · ${Math.round(s.certas/s.n*100)}%</b><div class="mut">${fmtBR(ymd(new Date(s.ts)))} · ${fmtS(s.dur/60000)}</div></div></div>`).join('')}`:'<p class="mut">Nenhum simulado feito ainda. Meta: passar de 70% de acertos.</p>'}</section>`;
+}
+async function simStart(c){
+  const dis=(ativos(c).length?ativos(c):c.dis);simMsg='Montando o simulado…';render();
+  const pools=(await Promise.all(dis.map(d=>bankFor(d)))).map(shuffle).filter(p=>p.length);
+  const qs=[];let any=true;while(qs.length<simCfg.n&&any){any=false;for(const p of pools){if(qs.length>=simCfg.n)break;if(p.length){qs.push(p.pop());any=true}}}
+  if(!qs.length){simMsg='Ainda não há questões prontas para as disciplinas deste plano.';render();return}
+  simMsg=qs.length<simCfg.n?`O banco tinha ${qs.length} questões disponíveis para este plano.`:'';
+  sim={cid:c.id,qs,ans:{},i:0,start:Date.now(),limit:simCfg.min*60000,fim:false};saveSim();render();scrollTo(0,0);
+}
+function simLeft(){return Math.max(0,sim.limit-(Date.now()-sim.start))}
+function clk(ms){const s=Math.ceil(ms/1000);return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`}
+function vSimRun(c){const q=sim.qs[sim.i],a=sim.ans[sim.i],dd=disOf(c,q.did),n=sim.qs.length,r=Object.keys(sim.ans).length;
+  return `<div class="player" style="justify-content:space-between"><b>Simulado · ${r}/${n}</b><b id="simClock" style="font-family:ui-monospace,monospace;font-size:20px">${clk(simLeft())}</b><button class="btn sm" data-a="simFim">Finalizar</button></div>
+  <article class="card"><div class="row"><span class="chip">Questão ${sim.i+1} de ${n}</span><span class="mut">${esc(dd?dd.nome:'')}</span></div><div style="white-space:pre-wrap;margin:12px 0 14px;font-size:17px">${esc(q.enunciado)}</div>
+  ${q.alternativas.map((t,j)=>`<button class="opt" style="${a===j?'border:2px solid var(--g);background:var(--soft)':''}" data-a="simResp" data-id="${j}"><span class="lt">${q.ce?(a===j?'●':'○'):LET[j]}</span><span>${esc(t)}</span></button>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="btn ghost sm" data-a="simGo" data-id="${sim.i-1}" ${sim.i?'':'disabled'}>← Anterior</button><span class="sp"></span><button class="btn sm" data-a="simGo" data-id="${sim.i+1}" ${sim.i<n-1?'':'disabled'}>Próxima →</button></div></article>
+  <section class="card"><h3 style="font-size:16px;margin-bottom:10px">Ir para a questão</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px">${sim.qs.map((_,k)=>`<button data-a="simGo" data-id="${k}" style="min-height:40px;border-radius:8px;border:1px solid ${k===sim.i?'var(--ink)':'var(--line)'};background:${sim.ans[k]!=null?'var(--g)':'var(--card)'};color:${sim.ans[k]!=null?'#fff':'inherit'};font-weight:700">${k+1}</button>`).join('')}</div>
+  <button class="btn ghost" style="width:100%;margin-top:14px;color:var(--co)" data-a="simDesistir">Desistir do simulado</button></section>`}
+function simFinish(c){if(!sim||sim.fim)return;sim.fim=true;sim.dur=Math.min(Date.now()-sim.start,sim.limit);
+  const por={};let cert=0;sim.qs.forEach((q,i)=>{por[q.did]=por[q.did]||[0,0];por[q.did][1]++;if(sim.ans[i]===q.correta){por[q.did][0]++;cert++}else if(!erros(c.id).some(e=>e.q&&e.q.enunciado===q.enunciado))put({id:uid(),kind:'e',cid:c.id,did:q.did,tid:q.tid,banca:q.banca,ts:Date.now(),q:{enunciado:q.enunciado,alternativas:q.alternativas,correta:q.correta,comentario:q.comentario,ce:!!q.ce}})});
+  sim.certas=cert;sim.por=por;put({id:uid(),kind:'sim',cid:c.id,ts:Date.now(),n:sim.qs.length,certas:cert,dur:sim.dur,por});
+  const ks=Object.keys(por),tm=Math.max(1,Math.round(sim.dur/60000));ks.forEach(k=>put({id:uid(),kind:'s',cid:c.id,did:k,tid:null,min:Math.max(1,Math.round(tm*por[k][1]/sim.qs.length)),data:today(),ts:Date.now(),tipo:'questoes',certas:String(por[k][0]),erradas:String(por[k][1]-por[k][0]),paginas:'',nota:'Simulado',revs:{}}));
+  saveSim();render();scrollTo(0,0)}
+function vSimRes(c){const n=sim.qs.length,p=Math.round(sim.certas/n*100);
+  return backBtn+`<h1 class="pt">Resultado</h1><section class="card ctr"><div style="font-size:56px;font-weight:800;color:${p>=70?'var(--g2)':'var(--co)'};line-height:1">${p}%</div><div style="font-size:18px;margin-top:6px">${sim.certas} de ${n} certas · ${fmtS(sim.dur/60000)}</div><p class="mut">${p>=70?'Ótimo! Continue nesse ritmo.':'Revise as disciplinas em vermelho e refaça as erradas no caderno de erros.'}</p></section>
+  <section class="card"><h2>Por disciplina</h2>${Object.entries(sim.por).map(([k,v])=>{const d=disOf(c,k),pp=Math.round(v[0]/v[1]*100);return `<div class="li"><span class="tag" style="background:${d?.cor||'#999'}"></span><div class="sp"><b>${esc(d?d.nome:'—')}</b><div class="bar" style="margin-top:6px"><i style="width:${pp}%;${pp<60?'background:var(--co)':''}"></i></div></div><b style="white-space:nowrap">${v[0]}/${v[1]}</b></div>`}).join('')}</section>
+  <section class="card"><h2>Correção</h2>${sim.qs.map((q,i)=>{const a=sim.ans[i],ok=a===q.correta;return `<details style="border-top:1px solid var(--line);padding:10px 0"><summary style="cursor:pointer;display:flex;gap:10px"><b style="color:${ok?'#1fae7a':'var(--co)'}">${ok?'✓':'✕'}</b><span class="sp">Questão ${i+1}</span></summary><div style="white-space:pre-wrap;margin:8px 0">${esc(q.enunciado)}</div>${q.alternativas.map((t,j)=>`<div class="opt ${j===q.correta?'cert':''} ${j===a&&!ok?'err':''}" style="cursor:default"><span class="lt">${q.ce?'':LET[j]}</span><span>${esc(t)}</span></div>`).join('')}<div class="com">${a==null?'<b>Não respondida.</b> ':''}${esc(q.comentario)}</div></details>`}).join('')}</section>
+  <button class="btn" style="width:100%" data-a="simNovo">Fazer outro simulado</button>`}
+setInterval(()=>{if(sim&&!sim.fim&&tab==='simulados'){const el=$('#simClock');if(el)el.textContent=clk(simLeft());if(simLeft()<=0){const c=act();if(c&&c.id===sim.cid){toast('Tempo esgotado!');simFinish(c)}}}},1000);
+
+/* ---------- TAF ---------- */
+const TAFDEF=[{id:'corrida',nome:'Corrida de 12 minutos',un:'metros',maior:true},{id:'flexao',nome:'Flexão de braço',un:'repetições',maior:true},{id:'abd',nome:'Abdominal em 1 minuto',un:'repetições',maior:true},{id:'barra',nome:'Barra fixa',un:'repetições',maior:true},{id:'vel',nome:'Corrida de 50 metros',un:'segundos',maior:false}];
+const PLANO=[
+ {s:'Semanas 1 e 2',t:[['Treino A · Corrida','5 min de caminhada + 8 × (1 min de trote leve + 2 min de caminhada)'],['Treino B · Força','3 voltas: flexão com joelho no chão (até quase cansar), 12 agachamentos, 15 abdominais, prancha 20 s'],['Treino C · Base','Caminhada rápida de 30 minutos']]},
+ {s:'Semanas 3 e 4',t:[['Treino A · Corrida','6 × (2 min de trote + 1 min de caminhada)'],['Treino B · Força','4 voltas: flexão (até quase cansar), 5 barras negativas (descer devagar), 20 abdominais, prancha 30 s'],['Treino C · Base','Trote leve contínuo de 20 minutos']]},
+ {s:'Semanas 5 e 6',t:[['Treino A · Intervalado','Aquecimento + 6 × (400 m em ritmo forte + 2 min caminhando)'],['Treino B · Força','4 voltas: flexão, 6 barras negativas ou australianas, abdominal por 1 min, prancha 40 s'],['Treino C · Base','Corrida contínua de 30 minutos']]},
+ {s:'Semanas 7 e 8',t:[['Treino A · Teste','Simule o teste de 12 minutos e anote a distância; depois 4 tiros de 200 m'],['Treino B · Simulado de força','Faça as provas de força no protocolo do edital e anote os resultados'],['Treino C · Base','Corrida contínua de 35 a 40 minutos']]}];
+function weekStart(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+const tafCfg=()=>docs.get('tafcfg')||{id:'tafcfg',kind:'tafcfg',provas:TAFDEF.map(p=>({...p,meta:''}))};
+const tafLogs=pid=>[...docs.values()].filter(x=>x.kind==='tafl'&&x.pid===pid).sort((a,b)=>a.ts-b.ts);
+const treinos=()=>[...docs.values()].filter(x=>x.kind==='tafw').sort((a,b)=>b.ts-a.ts);
+function vTaf(c){const cfg=tafCfg(),tr=treinos(),first=tr.length?tr[tr.length-1].data:today(),wk=Math.floor((pdate(today())-pdate(first))/(7*864e5)),ph=PLANO[Math.min(3,Math.floor(wk/2))],ws=weekStart(),semana=tr.filter(t=>t.data>=ws).length;
+  return backBtn+`<h1 class="pt">Treino do TAF</h1><div class="info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--g2)" stroke-width="2.2" style="flex:none"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Antes de começar, faça uma avaliação médica. Os índices variam por edital, sexo e idade: coloque em cada prova a meta do seu edital.</span></div>
+  <section class="card"><div class="row"><div class="sp"><h2 style="margin:0">Esta semana</h2><div class="mut">${semana} de 3 treinos · plano iniciante, ${esc(ph.s)}</div></div><button class="btn sm" data-a="tafTreino">+ Treino feito</button></div><div class="bar" style="margin:12px 0 4px"><i style="width:${Math.min(100,semana/3*100)}%"></i></div>
+  ${ph.t.map(x=>`<div class="li"><span class="tag" style="background:var(--g)"></span><div class="sp"><b>${x[0]}</b><div class="mut">${x[1]}</div></div></div>`).join('')}<p class="mut" style="margin-bottom:0">Faça os treinos em dias alternados, com descanso entre eles. Se sentir dor, pare e procure orientação.</p></section>
+  <h2 style="font-size:22px;margin:20px 2px 12px">Suas provas</h2>
+  ${cfg.provas.map(p=>{const L=tafLogs(p.id),last=L.length?L[L.length-1].val:null,m=parseFloat(p.meta),pct=last!=null&&m?Math.min(100,Math.round((p.maior?last/m:m/last)*100)):0,ok=pct>=100,mx=Math.max(...L.map(x=>x.val),m||0,1),mn=p.maior?0:Math.min(...L.map(x=>x.val),m||Infinity);
+   return `<section class="card"><div class="row" style="flex-wrap:nowrap"><div class="sp"><h3 style="font-size:19px">${esc(p.nome)}</h3><div class="mut">Último: <b style="color:var(--ink)">${last!=null?last+' '+esc(p.un):'—'}</b> · Meta: ${m?m+' '+esc(p.un):'<button class="link" style="display:inline;margin:0;font-size:14px;color:var(--g2);text-transform:none" data-a="tafMeta" data-id="'+p.id+'">definir</button>'}</div></div><button class="btn sm alt" data-a="tafReg" data-id="${p.id}">Registrar</button></div>
+   ${m?`<div class="bar" style="margin-top:12px"><i style="width:${pct}%;${ok?'':'background:var(--co)'}"></i><b>${pct}%</b></div><p class="mut" style="margin:6px 0 0">${ok?'Índice alcançado!':last!=null?(p.maior?`Faltam ${Math.round((m-last)*10)/10} ${esc(p.un)}`:`Faltam ${Math.round((last-m)*10)/10} s`):'Registre seu primeiro resultado.'}</p>`:''}
+   ${L.length>1?`<div class="days" style="height:70px;margin-top:10px">${L.slice(-10).map(x=>`<div title="${fmtD(x.data)}: ${x.val}"><i style="height:${p.maior?x.val/mx*100:Math.max(8,(1-(x.val-mn)/(Math.max(...L.map(y=>y.val))-mn+0.001))*100)}%"></i><span>${pdate(x.data).getDate()}</span></div>`).join('')}</div>`:''}
+   <button class="link" style="font-size:13px" data-a="tafMeta" data-id="${p.id}">Editar meta</button></section>`}).join('')}
+  <section class="card"><h2>Últimos treinos</h2>${tr.length?tr.slice(0,8).map(t=>`<div class="li"><div class="sp"><b>${esc(t.tipo)}</b><div class="mut">${fmtBR(t.data)} · ${t.min} min${t.obs?' · '+esc(t.obs):''}</div></div><button class="btn sm ghost" data-a="tafDel" data-id="${t.id}" aria-label="Apagar treino">×</button></div>`).join(''):'<p class="mut">Nenhum treino registrado.</p>'}</section>`}
+
+/* ---------- flashcards ---------- */
+const FINT=[1,3,7,15,30,60];let fc=null;
+function fcCards(c){const studied=new Set(sessoes(c.id).map(s=>s.tid).filter(Boolean)),out=[];
+  for(const d of c.dis)for(const t of d.top){if(!(t.ok||studied.has(t.id)))continue;const st=docs.get('fc_'+t.id);out.push({k:'a',id:'fc_'+t.id,d,t,box:st?st.box:0,due:st?st.next:today()})}
+  for(const u of docs.values())if(u.kind==='fcu'&&u.cid===c.id)out.push({k:'u',id:u.id,u,box:u.box||0,due:u.next||today()});return out}
+function vFlash(c){const all=fcCards(c),due=all.filter(x=>x.due<=today());
+  if(fc&&fc.cid===c.id&&fc.list.length&&fc.i<fc.list.length){const x=fc.list[fc.i];let fr,bk;
+    if(x.k==='a'){const P=ready(x.d,x.t),A=P||(aulaDoc(x.t.id)&&aulaDoc(x.t.id).aula);fr=`<div class="mut">${esc(x.d.nome)}</div><h2 style="font-size:24px;margin:8px 0">${esc(x.t.n)}</h2><p class="mut">Tente lembrar os pontos principais antes de virar.</p>`;bk=A&&A.resumo&&A.resumo.length?`<ul style="font-size:17px;line-height:1.6;padding-left:20px">${A.resumo.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<p class="mut">Este tópico ainda não tem resumo. Abra a aula para revisar.</p>'}
+    else{fr=`<h2 style="font-size:24px">${esc(x.u.frente)}</h2>`;bk=`<p style="font-size:18px;white-space:pre-wrap">${esc(x.u.verso)}</p>`}
+    return backBtn+`<h1 class="pt">Flashcards</h1><p class="ctr mut">Cartão ${fc.i+1} de ${fc.list.length}</p><section class="card" style="min-height:260px;display:grid;align-content:center;text-align:${fc.show?'left':'center'}">${fr}${fc.show?'<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">'+bk:''}</section>
+    ${fc.show?`<div class="g3"><button class="btn" style="background:var(--co)" data-a="fcG" data-id="0">Errei</button><button class="btn alt" data-a="fcG" data-id="1">Difícil</button><button class="btn" data-a="fcG" data-id="2">Lembrei</button></div><p class="mut ctr">Errei: volta amanhã. Lembrei: o intervalo aumenta.</p>`:`<button class="btn" style="width:100%" data-a="fcVirar">Virar cartão</button>`}
+    <button class="link" data-a="fcSair">Encerrar sessão</button>`}
+  const us=[...docs.values()].filter(u=>u.kind==='fcu'&&u.cid===c.id);
+  return backBtn+`<h1 class="pt">Flashcards</h1><section class="card ctr"><div style="font-size:48px;font-weight:800;color:var(--g2);line-height:1">${due.length}</div><div style="font-size:18px">cartões para revisar hoje</div><p class="mut">${all.length} cartões no total. Os tópicos que você estudou ou marcou como concluídos viram cartões automaticamente, com revisão em 1, 3, 7, 15, 30 e 60 dias.</p><button class="btn" data-a="fcStart" ${due.length?'':'disabled'}>Revisar agora</button></section>
+  <section class="card"><div class="row"><h2 style="margin:0">Meus cartões</h2><span class="sp"></span><button class="btn sm" data-a="fcNovo">+ Criar cartão</button></div>${us.length?us.map(u=>`<div class="li"><div class="sp"><b>${esc(u.frente)}</b><div class="mut">${esc(u.verso).slice(0,80)}</div></div><button class="btn sm ghost" data-a="fcDel" data-id="${u.id}" aria-label="Apagar cartão">×</button></div>`).join(''):'<p class="mut">Crie cartões com prazos, artigos de lei e fórmulas que você precisa decorar.</p>'}</section>`}
+
+/* ---------- redação ---------- */
+const TEMAS=['Os desafios da segurança pública no Brasil contemporâneo','A importância do policiamento comunitário na prevenção da violência','O combate à violência contra a mulher no Brasil','Os impactos das notícias falsas na sociedade','Tecnologia e segurança: os limites do monitoramento por câmeras','O papel da educação na redução da criminalidade','A violência no trânsito e a responsabilidade dos condutores','O racismo estrutural e os desafios para a igualdade','A saúde mental dos profissionais de segurança pública','O uso de drogas entre jovens e as políticas de prevenção','A inclusão financeira e o papel dos bancos no Brasil','O envelhecimento da população e a Previdência Social'];
+let rd=ls.get('me_red',{tema:'',texto:''}),rLoad=false,rErr='',rOpen=null;
+const reds=c=>[...docs.values()].filter(x=>x.kind==='red'&&x.cid===c.id).sort((a,b)=>b.ts-a.ts);
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+function corrHtml(R){return `<div class="ctr"><div style="font-size:52px;font-weight:800;color:${R.nota>=70?'var(--g2)':'var(--co)'};line-height:1">${esc(R.nota)}</div><div class="mut">de 100</div></div>
+  ${(R.criterios||[]).map(k=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row"><b class="sp">${esc(k.nome)}</b><b>${esc(k.nota)}/${esc(k.max)}</b></div><div class="mut" style="font-size:15px">${esc(k.comentario)}</div></div>`).join('')}
+  ${(R.fortes||[]).length?`<div class="box" style="background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:10px"><b>Pontos fortes</b><ul>${R.fortes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${(R.melhorar||[]).length?`<div style="background:color-mix(in srgb,#f5b400 14%,var(--card));border-radius:14px;padding:12px 14px;margin-top:10px"><b>O que melhorar</b><ul>${R.melhorar.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${R.exemplo?`<h3 style="margin:16px 0 6px">Sugestão de reescrita de um trecho</h3><p style="white-space:pre-wrap">${esc(R.exemplo)}</p>`:''}`}
+function vRedacao(c){const H=reds(c);if(rOpen){const r=docs.get(rOpen);if(r)return backBtn+`<h1 class="pt">Redação corrigida</h1><section class="card"><b>${esc(r.tema)}</b><div class="mut">${fmtBR(ymd(new Date(r.ts)))} · ${words(r.texto)} palavras</div></section><section class="card">${corrHtml(r.res)}</section><section class="card"><h2>Seu texto</h2><p style="white-space:pre-wrap">${esc(r.texto)}</p></section><button class="btn ghost" style="width:100%" data-a="redFechar">Voltar</button>`}
+  const w=words(rd.texto),lin=Math.ceil(rd.texto.length/70);
+  return backBtn+`<h1 class="pt">Redação</h1><section class="card"><label class="f" for="rTema" style="margin-top:0">Tema</label><input class="in" id="rTema" value="${esc(rd.tema)}" placeholder="Digite o tema do edital ou sorteie um"><button class="btn sm alt" style="margin-top:8px" data-a="redSortear">Sortear tema</button>
+  <label class="f" for="rTxt">Seu texto</label><textarea class="in" id="rTxt" style="min-height:340px;font-size:17px;line-height:1.6" placeholder="Escreva aqui uma redação dissertativo-argumentativa, com introdução, desenvolvimento e conclusão.">${esc(rd.texto)}</textarea>
+  <div class="row mut" style="margin-top:6px"><span id="rCount">${w} palavras · cerca de ${lin} linhas</span></div>
+  ${rErr?`<p style="color:var(--co)">${esc(rErr)}</p>`:''}${rLoad?`<div class="empty"><div class="spin"></div>Corrigindo sua redação…</div>`:`<button class="btn" style="width:100%;margin-top:14px" data-a="redCorrigir" ${samp?'':'disabled'}>Corrigir com o Claude</button>${sampReady&&!samp?'<p class="mut">Configure sua chave de IA em Ver mais → Configurações para usar esta função.</p>':''}`}
+  <p class="mut" style="margin-bottom:0">A correção avalia tema, estrutura, argumentação, coesão e gramática, com nota de 0 a 100. É um treino; a banca usa critérios próprios do edital.</p></section>
+  <section class="card"><h2>Histórico</h2>${H.length?H.map(r=>`<button class="tpa" data-a="redAbrir" data-id="${r.id}"><b style="font-size:20px;color:${r.res.nota>=70?'var(--g2)':'var(--co)'};width:44px">${esc(r.res.nota)}</b><span class="sp">${esc(r.tema)}<br><small class="mut">${fmtBR(ymd(new Date(r.ts)))}</small></span><span style="color:var(--g)">›</span></button>`).join(''):'<p class="mut">Nenhuma redação corrigida ainda.</p>'}</section>`}
+async function corrigir(c){if(!samp)return;if(words(rd.texto)<80){rErr='Escreva pelo menos 80 palavras para corrigir.';render();return}rErr='';rLoad=true;render();
+  const prompt=`Você é corretor de redações de concursos públicos brasileiros, rigoroso e didático.
+Concurso: ${c.nome}${c.cargo?' — '+c.cargo:''}${c.banca?', banca '+c.banca:''}.
+Tema: "${rd.tema||'tema livre'}".
+Corrija a redação abaixo (texto dissertativo-argumentativo). Avalie 5 critérios, cada um valendo 20 pontos: Adequação ao tema; Estrutura e organização (introdução, desenvolvimento, conclusão); Argumentação e repertório; Coesão e coerência; Gramática e norma culta. Seja justo e específico, citando trechos curtos do texto.
+Responda SOMENTE com JSON válido:
+{"nota":0,"criterios":[{"nome":"...","nota":0,"max":20,"comentario":"..."}],"fortes":["..."],"melhorar":["..."],"exemplo":"reescrita melhorada de um trecho fraco"}
+Redação:
+"""${rd.texto}"""`;
+  try{const r=await samp(prompt,{modelTier:'default',cache:false});const s=r.text,i=s.indexOf('{'),j=s.lastIndexOf('}');const R=JSON.parse(s.slice(i,j+1));if(R==null||R.nota==null)throw 0;
+    const res={nota:Math.max(0,Math.min(100,Math.round(+R.nota)||0)),criterios:(R.criterios||[]).map(k=>({nome:String(k.nome||''),nota:+k.nota||0,max:+k.max||20,comentario:String(k.comentario||'')})),fortes:(R.fortes||[]).map(String),melhorar:(R.melhorar||[]).map(String),exemplo:String(R.exemplo||'')};
+    const doc={id:uid(),kind:'red',cid:c.id,ts:Date.now(),tema:rd.tema||'Tema livre',texto:rd.texto,res};put(doc);rOpen=doc.id;rd={tema:'',texto:''};ls.set('me_red',rd)}
+  catch(e){rErr=e&&e.code==='rate_limited'?'Muitas solicitações seguidas. Espere um pouco.':e&&['no_key','bad_key','credit','net'].includes(e.code)?aiErr(e):e&&e.code==='not_granted'?'Você não autorizou o uso do Claude neste app.':'Não consegui corrigir agora. Tente de novo.'}
+  rLoad=false;if(tab==='redacao')render()}
+
+/* ---------- conquistas ---------- */
+function vConq(c){const S=[...docs.values()].filter(x=>x.kind==='s'),mins=S.reduce((a,s)=>a+s.min,0),q=S.reduce((a,s)=>a+(+s.certas||0)+(+s.erradas||0),0);
+  const dias=[...new Set(S.map(s=>s.data))].sort();let best=0,run=0,prev=null;for(const d of dias){run=prev&&addD(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}
+  const sims=[...docs.values()].filter(x=>x.kind==='sim').length,tops=concursos().reduce((a,k)=>a+k.dis.reduce((b,d)=>b+d.top.filter(t=>t.ok).length,0),0),tr=treinos().length,rs=[...docs.values()].filter(x=>x.kind==='red').length,fcs=[...docs.values()].filter(x=>(x.kind==='fc'||x.kind==='fcu')&&x.box>0).length;
+  const L=[['Primeiro passo','Registre seu primeiro estudo',S.length,1],['Primeira hora','1 hora de estudo',mins,60],['Dez horas','10 horas de estudo',mins,600],['Cinquenta horas','50 horas de estudo',mins,3000],['Cem horas','100 horas de estudo',mins,6000],['Constância','3 dias seguidos estudando',best,3],['Semana perfeita','7 dias seguidos',best,7],['Imparável','30 dias seguidos',best,30],['Cem questões','Resolva 100 questões',q,100],['Quinhentas questões','Resolva 500 questões',q,500],['Mil questões','Resolva 1.000 questões',q,1000],['Primeiro simulado','Faça um simulado',sims,1],['Maratonista','Faça 10 simulados',sims,10],['Edital em dia','Conclua 10 tópicos',tops,10],['Meio caminho','Conclua 50 tópicos',tops,50],['Primeira redação','Corrija uma redação',rs,1],['Em forma','Registre 10 treinos do TAF',tr,10],['Memória afiada','Acerte 20 flashcards',fcs,20]];
+  const got=L.filter(x=>x[2]>=x[3]).length;
+  return backBtn+`<h1 class="pt">Conquistas</h1><section class="card ctr"><div style="font-size:48px;font-weight:800;color:var(--g2);line-height:1">${got}<span style="font-size:22px;color:var(--mut)">/${L.length}</span></div><div class="mut">conquistas desbloqueadas · melhor sequência: ${best} dia${best===1?'':'s'}</div></section>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">${L.map(([n,d,v,g])=>{const ok=v>=g;return `<div class="card ctr" style="margin:0;${ok?'border:2px solid var(--g)':'opacity:.85'}"><div style="width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:${ok?'var(--g)':'var(--line)'};color:#fff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></div><b>${n}</b><div class="mut" style="font-size:13px">${d}</div>${ok?'':`<div class="bar" style="margin-top:8px;height:8px"><i style="width:${Math.min(100,v/g*100)}%"></i></div>`}</div>`}).join('')}</div>`}
+
+/* ---------- backup ---------- */
+const BK=['c','s','e','a','m','sim','tafcfg','tafl','tafw','fc','fcu','red'];
+function vBackup(){const n=[...docs.values()].filter(d=>BK.includes(d.kind)).length;
+  return backBtn+`<h1 class="pt">Cópia de segurança</h1><section class="card"><h2>Exportar</h2><p class="mut">Copia todos os seus planos, estudos, simulados, treinos e redações (${n} registros) como texto. Cole num e-mail para você ou num bloco de notas. Os PDFs enviados não entram na cópia.</p><div class="row"><button class="btn" data-a="bkBaixar">Baixar arquivo</button><button class="btn alt" data-a="bkCopiar">Copiar como texto</button></div></section>
+  <section class="card"><h2>Importar</h2><p class="mut">Cole aqui uma cópia feita antes. Os registros são somados aos atuais; registros iguais são atualizados.</p><label class="btn alt" style="display:inline-grid;place-items:center;cursor:pointer;margin-bottom:10px">Abrir arquivo de cópia<input type="file" accept=".json,application/json,text/plain" id="bkFile" style="display:none"></label><textarea class="in" id="bkIn" placeholder="Ou cole aqui o texto da cópia (por exemplo, a que você copiou no app dentro do Claude)"></textarea><button class="btn alt" style="margin-top:10px" data-a="bkImportar">Importar</button></section>`}
+
+/* ---------- modais ---------- */
+function modal(h){$('#md').innerHTML='<div class="grab"></div>'+h;$('#ov').classList.add('on')}
+function close(){$('#ov').classList.remove('on')}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const ICO={q:'<path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 18.5v.5"/><rect x="3" y="3" width="18" height="18" rx="4"/>',r:'<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9M20 4v5h-5"/>',p:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',e:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',h:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',g:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',n:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 9h5M8 13h8M8 17h8"/>',s:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 12l2 2 4-4"/>',f:'<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',w:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',t:'<circle cx="14" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M10 15l1-6 4 2 3 3M11 9l-4 1-2 3"/>',m:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',b:'<path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',a:'<path d="M2 5c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v14c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z"/><path d="M12 6v14"/>'};
+function verMais(){modal(`${[['editais','Editais','n'],['aulas','Aulas','a'],['questoes','Questões','q'],['simulados','Simulados','s'],['flash','Flashcards','f'],['redacao','Redação','w'],['taf','Treino do TAF','t'],['revisoes','Revisões','r'],['planos','Planos de Estudo','p'],['estatisticas','Estatísticas','e'],['historico','Histórico','h'],['conquistas','Conquistas','m'],['backup','Cópia de segurança','b'],['config','Configurações','g']].map(([t,n,i])=>`<button class="mi" data-a="ir" data-id="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${ICO[i]}</svg><span class="sp">${n}</span>${t==='editais'&&feedItems().some(isNew)?'<span class="chip co">Novidade</span>':''}</button>`).join('')}<button class="btn ghost" style="width:100%;margin-top:16px" data-a="close">Fechar</button>`)}
+let formState={};
+function formSes(c,pre,ms){const d=disOf(c,pre.did)||c.dis[0];
+  return `<label class="f" for="sDis" style="margin-top:0">Disciplina</label><select class="in" id="sDis">${c.dis.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>
+  <label class="f" for="sTop">Tópico</label><select class="in" id="sTop"><option value="">— Sem tópico específico —</option>${d.top.map(x=>`<option value="${x.id}" ${x.id===pre.tid?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
+  <div class="g2"><div><label class="f" for="sMin">Minutos</label><input class="in" type="number" inputmode="numeric" min="1" id="sMin" value="${ms?Math.max(1,Math.round(ms/60000)):''}"></div><div><label class="f" for="sData">Data</label><input class="in" type="date" id="sData" value="${today()}"></div></div>
+  <label class="f" for="sTipo">Tipo</label><select class="in" id="sTipo">${Object.keys(TIPOS).map(k=>`<option value="${k}" ${pre.tipo===k?'selected':''}>${TIPOS[k]}</option>`).join('')}</select>
+  <div class="g3"><div><label class="f" for="sC">Certas</label><input class="in" type="number" inputmode="numeric" min="0" id="sC"></div><div><label class="f" for="sE">Erradas</label><input class="in" type="number" inputmode="numeric" min="0" id="sE"></div><div><label class="f" for="sP">Páginas</label><input class="in" inputmode="numeric" id="sP"></div></div>
+  <label class="f" for="sNota">Anotação</label><input class="in" id="sNota" placeholder="Ex.: rever crase com pronomes">
+  <label class="tp" style="border:0"><input type="checkbox" id="sOk"><span>Marcar o tópico como concluído no edital</span></label>`}
+function abrirSalvar(c){formState={fromTimer:true,rev:tmr.rev};modal(`<h2>Salvar estudo</h2>${formSes(c,{did:tmr.did,tid:tmr.tid,tipo:tmr.tipo},tmr.acc)}<div class="row" style="margin-top:14px"><button class="btn" data-a="salvarSes">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`)}
+function mDis(c,d){const e=!!d;d=d||{nome:'',meta:60,peso:'',ativo:true};
+  modal(`<h2>${e?'Editar disciplina':'Nova disciplina'}</h2><label class="f" for="dNome">Nome</label><input class="in" id="dNome" value="${esc(d.nome)}" placeholder="Ex.: Direito Penal">
+  <div class="g2"><div><label class="f" for="dMeta">Minutos por volta do ciclo</label><input class="in" type="number" min="10" step="5" id="dMeta" value="${d.meta||60}"></div><div><label class="f" for="dPeso">Peso / nº de questões</label><input class="in" id="dPeso" value="${esc(d.peso||'')}"></div></div>
+  <label class="tp" style="border:0"><input type="checkbox" id="dAt" ${d.ativo!==false?'checked':''}><span>Incluir no plano de estudos</span></label>
+  ${e?'':`<label class="f" for="dTop">Tópicos (um por linha — se deixar vazio, sugerimos)</label><textarea class="in" id="dTop" placeholder="Cole aqui os tópicos do edital"></textarea>`}
+  <div class="row" style="margin-top:16px"><button class="btn" data-a="salvarDis" data-id="${e?d.id:''}">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button><span class="sp"></span>${e?`<button class="btn ghost" style="color:var(--co)" data-a="apagarDis" data-id="${d.id}">Excluir</button>`:''}</div>`)}
+function mConc(c){modal(`<h2>Editar plano</h2><label class="f" for="fNome">Nome</label><input class="in" id="fNome" value="${esc(c.nome)}"><div class="g2"><div><label class="f" for="fCargo">Cargo</label><input class="in" id="fCargo" value="${esc(c.cargo||'')}"></div><div><label class="f" for="fBanca">Banca</label><input class="in" id="fBanca" value="${esc(c.banca||'')}"></div></div><label class="f" for="fProva">Data da prova</label><input class="in" type="date" id="fProva" value="${esc(c.prova||'')}">
+  <div class="row" style="margin-top:18px"><button class="btn" data-a="salvarConc" data-id="${c.id}">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button><span class="sp"></span><button class="btn ghost" style="color:var(--co)" data-a="apagarConc" data-id="${c.id}">Excluir</button></div>`)}
+function mReplan(c){modal(`<h2>Replanejar</h2><p class="mut">Ajuste as horas da semana, os dias e o tempo de cada disciplina por volta do ciclo.</p>
+  <div class="g2"><div><label class="f" for="rH">Horas por semana</label><input class="in" type="number" min="1" step="1" id="rH" value="${Math.round((c.metaSemana||600)/60)}"></div><div><label class="f">Dias</label><div class="pills" id="rD" style="gap:6px">${[1,2,3,4,5,6,0].map(w=>`<button class="pill" style="min-height:36px;padding:0 10px;font-size:14px" data-a="rDia" data-id="${w}" aria-pressed="${(c.dias||[1,2,3,4,5]).includes(w)}">${WD[w]}</button>`).join('')}</div></div></div>
+  <label class="f">Disciplinas do plano</label>${c.dis.map(d=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><input type="checkbox" data-rd="${d.id}" ${d.ativo!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--g)" aria-label="Incluir ${esc(d.nome)}"><span class="sp">${esc(d.nome)}</span><input class="in" style="width:86px;min-height:40px" type="number" min="10" step="5" data-rm="${d.id}" value="${d.meta||60}" aria-label="Minutos"><span class="mut">min</span></div>`).join('')}
+  <div class="row" style="margin-top:16px"><button class="btn" data-a="salvarReplan">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`)}
+function confirmBox(msg,fn,ok='Sim, excluir'){modal(`<h2>Tem certeza?</h2><p>${msg}</p><div class="row"><button class="btn" style="background:var(--co)" id="cfYes">${ok}</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);$('#cfYes').onclick=()=>{fn();close();render()}}
+const splitLines=s=>s.split(/\n|;/).map(x=>x.replace(/^[\s\-•\d.)]+/,'').trim()).filter(Boolean);
+function mkDis(nome,top,i){return{id:uid(),nome,cor:COLORS[i%COLORS.length],meta:60,peso:'',ativo:true,top:top.map(n=>({id:uid(),n,ok:false}))}}
+
+/* ---------- passo a passo ---------- */
+let W=null;
+const PAGES=[['obj',1,'Objetivo'],['conc',2,'Concurso'],['mom',3,'Momento'],['rot1',4,'Rotina'],['rot2',4,'Rotina'],['sel',5,'Prioridades'],['dom',5,'Prioridades'],['ini',6,'Início']];
+const NIV=['Não conheço','Conheço pouco','Mediano','Conheço bem','Domino'];
+function openWiz(){W={p:-1,obj:'',area:'',cat:'',q:'',cn:'',cc:'',sabe:null,prova:'',mom:'',trab:'',fmt:'ciclo',horas:15,dias:[1,2,3,4,5],sel:null,dom:{},ini:'hoje',iniD:'',seen:{}};close();$('#wz').classList.add('on');document.body.style.overflow='hidden';rw()}
+function closeWiz(){$('#wz').classList.remove('on');$('#wft').classList.remove('on');document.body.style.overflow='';W=null}
+const catObj=()=>W.cat==='custom'?{id:'custom',nome:W.cn.trim()||'Meu concurso',cargo:W.cc.trim(),org:'Plano personalizado',banca:'',dis:BASICO,cor:'#0a6b66'}:CAT.find(x=>x.id===W.cat)||null;
+const recN=h=>h<=8?3:h<=12?4:h<=17?5:h<=25?6:h<=35?7:8;
+function ensureSel(){const c=catObj();if(!c)return;if(!W.sel){const n=Math.min(c.dis.length,recN(W.horas));W.sel=(c.rec||c.dis).slice(0,n)}for(const n of W.sel)if(W.dom[n]==null)W.dom[n]=W.mom==='comecando'?1:2}
+function canNext(){const pg=PAGES[W.p][0];
+  if(pg==='obj')return W.obj&&(W.obj!=='concurso'||W.area);
+  if(pg==='conc')return W.cat&&(W.cat!=='custom'||W.cn.trim())&&W.sabe!=null&&(!W.sabe||W.prova);
+  if(pg==='mom')return !!W.mom;if(pg==='rot1')return W.trab&&W.fmt;if(pg==='rot2')return W.horas>0&&W.dias.length;
+  if(pg==='sel')return W.sel&&W.sel.length>0;if(pg==='ini')return W.ini!=='data'||!!W.iniD;return true}
+function prevItems(){const c=catObj();return[['Objetivo',W.obj?({concurso:'Concursos públicos'+(W.area?' · '+W.area:''),oab:'OAB',enem:'ENEM e vestibulares',outro:'Outro objetivo'}[W.obj]):''],['Concurso',c?c.nome+(c.cargo?' — '+c.cargo:''):''],['Prova',W.sabe===false?'Data a definir':W.prova?fmtBR(W.prova):''],['Momento',W.mom?{comecando:'Começando agora',meio:'Já estudei algumas matérias'}[W.mom]:''],['Rotina',W.seen.rot2?`${W.horas}h por semana · ${W.dias.length} dias`:''],['Disciplinas',W.seen.sel&&W.sel?W.sel.length+' no plano':''],['Início',W.seen.ini?(W.ini==='hoje'?'Hoje':W.ini==='amanha'?'Amanhã':W.iniD?fmtBR(W.iniD):''):'']]}
+function rw(){
+  const wz=$('#wz'),ft=$('#wft');
+  if(W.p===-1){ft.classList.remove('on');wz.innerHTML=`<div class="wrap" style="padding-top:calc(30px + env(safe-area-inset-top));text-align:center">${concursos().length?'<div style="text-align:left"><button class="back" data-w="sair">✕ Fechar</button></div>':''}
+    <div class="brand" style="justify-content:center;font-size:30px;margin-bottom:14px"><i style="width:46px;height:46px;border-radius:13px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="m8 12 2.5 2.5L15 10"/></svg></i>Meus Estudos</div>
+    <p style="color:var(--g2);text-transform:uppercase;font-size:14px;margin:0 0 14px">Bem-vindo</p><h1 style="color:var(--g2);font-size:clamp(28px,8vw,40px);margin-bottom:14px">Vamos montar seu plano de estudos, do seu jeito</h1><p style="font-size:18px;margin:0 0 22px">Leva cerca de 3 minutos. A cada resposta, você vê o seu plano tomando forma.</p>
+    ${[['Seu objetivo e concurso','Trazemos o edital e as disciplinas para você'],['Sua rotina','Quanto tempo você tem e como é a sua semana'],['Suas prioridades','O que você já domina e o que estudar primeiro']].map((x,i)=>`<div class="oc" style="display:flex;gap:16px;align-items:center"><span style="width:50px;height:50px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--g2);font-size:20px;font-weight:700;flex:none">${i+1}</span><span><b style="padding:0">${x[0]}</b><small style="padding:0">${x[1]}</small></span></div>`).join('')}
+    <button class="btn" style="width:min(100%,340px);min-height:54px;font-size:17px;margin-top:10px" data-w="next">Começar →</button><p class="mut">Você pode ajustar tudo depois</p></div>`;return}
+  if(W.p==='load')return;
+  const [pg,st,nm]=PAGES[W.p];W.seen[pg]=true;
+  const subs=PAGES.filter(x=>x[1]===st),si=subs.findIndex(x=>x[0]===pg),it=prevItems(),k=it.filter(x=>x[1]).length;
+  let h=`<div class="wrap"><div class="wtop"><button data-w="back" aria-label="Voltar"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><div class="brand"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="m8 12 2.5 2.5L15 10"/></svg></i>Meus Estudos</div><span style="width:44px"></span></div>
+  <div class="wst">Etapa ${st} de 6 · ${nm}</div><div class="wpg">${[1,2,3,4,5,6].map(s=>`<span><i style="width:${s<st?100:s===st?Math.round((si+1)/(subs.length+1)*100):0}%"></i></span>`).join('')}</div>
+  <details class="prev"><summary><div class="sp"><small>Prévia do seu plano</small><b>Seu plano está tomando forma · ${k} de 7</b></div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></summary><ul>${it.map(x=>`<li><span>${x[0]}</span><b style="font-size:15px;font-weight:${x[1]?700:400};color:${x[1]?'var(--ink)':'var(--mut)'}">${x[1]?esc(x[1]):'—'}</b></li>`).join('')}</ul></details>`;
+  const oc=(on,a,id,t,s,extra='')=>`<button class="oc" data-w="${a}" data-id="${id}" aria-pressed="${on}"><b>${t}${extra}</b>${s?`<small>${s}</small>`:''}<span class="rd"></span></button>`;
+  if(pg==='obj'){h+=`<h2 class="wq">Para o que você está estudando?</h2><p class="wd">Escolha o seu principal objetivo agora. Dá para criar outros planos depois.</p>
+    <div class="oc ${W.obj==='concurso'?'on':''}" style="cursor:pointer" data-w="obj" data-id="concurso"><b>Concursos Públicos</b><small>Federal, estadual e municipal</small><span class="rd" style="${W.obj==='concurso'?'box-shadow:inset 0 0 0 5px var(--soft);background:var(--g)':''}"></span>
+    ${W.obj==='concurso'?`<p style="font-weight:700;font-size:18px;margin:16px 0 10px">E qual a área?</p><div class="pills">${AREAS.map(a=>`<button class="pill" data-w="area" data-id="${a}" aria-pressed="${W.area===a}">${a}</button>`).join('')}</div>`:''}</div>
+    ${oc(W.obj==='oab','obj','oab','OAB','Exame da Ordem')}${oc(W.obj==='enem','obj','enem','ENEM','ENEM e vestibulares')}${oc(W.obj==='outro','obj','outro','Outro objetivo','Faculdade, certificação ou plano próprio')}`}
+  if(pg==='conc'){const c=catObj();h+=`<h2 class="wq">${W.obj==='concurso'?'Qual concurso e cargo?':'Confirme seu objetivo'}</h2><p class="wd">Com o edital, já trazemos todas as disciplinas cobradas.</p>`;
+    if(c&&W.cat!=='custom')h+=`<div class="oc on" style="display:flex;gap:14px;align-items:center"><span class="badge" style="background:${c.cor}">${esc(c.nome.slice(0,4))}</span><span class="sp"><b style="padding:0;font-size:17px">${esc(c.cargo||c.nome)}${c.ano?` (${c.ano})`:''}</b><small style="padding:0">${esc(c.org)} · ${c.dis.length} disciplinas</small></span><button class="link" style="margin:0;color:var(--g2);text-transform:none;font-weight:600" data-w="trocar">Trocar</button></div>`;
+    else if(W.cat==='custom')h+=`<div class="oc on"><b>Plano personalizado</b><label class="f" for="wCn">Nome do concurso ou objetivo</label><input class="in" id="wCn" value="${esc(W.cn)}" placeholder="Ex.: Prefeitura de Cruz das Almas"><label class="f" for="wCc">Cargo (opcional)</label><input class="in" id="wCc" value="${esc(W.cc)}" placeholder="Ex.: Agente administrativo"><small style="margin-top:8px">Começamos com disciplinas básicas — você ajusta no Edital depois.</small><button class="link" style="margin:10px 0 0;color:var(--g2);text-transform:none" data-w="trocar">Escolher da lista</button></div>`;
+    else{h+=`<input class="in" id="wQ" placeholder="Buscar concurso ou cargo" value="${esc(W.q)}" style="margin-bottom:12px"><div id="wList">${catList()}</div>`}
+    if(W.cat){h+=`<p class="wl">Você já sabe a data da prova?</p><div class="pills"><button class="pill" data-w="sabe" data-id="1" aria-pressed="${W.sabe===true}">Sim, já sei</button><button class="pill" data-w="sabe" data-id="0" aria-pressed="${W.sabe===false}">Ainda não</button></div>
+      ${W.sabe?`<input class="in" type="date" id="wProva" value="${esc(W.prova)}" style="margin-top:12px">`:W.sabe===false?'<p class="mut" style="font-size:15px">Sem problema. Quando o edital sair, é só adicionar a data no app.</p>':''}`}}
+  if(pg==='mom')h+=`<h2 class="wq">Em que momento dos estudos você está?</h2><p class="wd">Assim o plano não te faz recomeçar o que você já viu.</p>${oc(W.mom==='comecando','mom','comecando','Estou começando agora','Ainda não estudei as matérias')}${oc(W.mom==='meio','mom','meio','Já estudei algumas matérias','Estou no meio do caminho')}`;
+  if(pg==='rot1')h+=`<h2 class="wq">Como é a sua rotina?</h2><p class="wd">Isso define o formato do seu planejamento.</p><p class="wl">Você trabalha ou tem outra atividade além dos estudos?</p>
+    ${oc(W.trab==='integral','trab','integral','Trabalho em período integral')}${oc(W.trab==='meio','trab','meio','Trabalho ou faço faculdade meio período')}${oc(W.trab==='livre','trab','livre','Estudo em tempo integral')}
+    <p class="wl">Como você prefere organizar os estudos?</p>${oc(W.fmt==='ciclo','fmt','ciclo','Ciclo de estudos','Minhas semanas variam. Quero seguir uma sequência de disciplinas, sem dia fixo.',' <span class="chip" style="font-size:13px;vertical-align:middle">Mais flexível</span>')}${oc(W.fmt==='semanal','fmt','semanal','Planejamento semanal','Minha rotina é previsível. Quero dias definidos para cada disciplina.',' <span class="chip" style="font-size:13px;vertical-align:middle">Mais estruturado</span>')}<p class="mut">Dá para trocar de formato a qualquer momento.</p>`;
+  if(pg==='rot2'){const dm=W.dias.length?W.horas*60/W.dias.length:0;h+=`<h2 class="wq">Quantas horas por semana você consegue estudar?</h2><p class="wd">Seja realista: um plano que cabe na sua semana rende mais do que um plano ideal.</p>
+    <div class="info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--g2)" stroke-width="2.2" style="flex:none"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>${{integral:'Quem trabalha em período integral costuma render de 2 a 3h por dia útil e de 3 a 5h nos fins de semana.',meio:'Com meio período livre, dá para render de 3 a 4h por dia de estudo.',livre:'Estudando em tempo integral, 6 a 8h líquidas por dia já é um ótimo ritmo.'}[W.trab]||'Comece com o que cabe hoje e aumente aos poucos.'}</span></div>
+    <div class="card"><div class="step"><button data-w="h" data-id="-1" aria-label="Menos uma hora">−</button><b>${W.horas}h por semana</b><button data-w="h" data-id="1" aria-label="Mais uma hora">+</button></div><div class="pills" style="justify-content:center">${[10,15,20,30,40].map(x=>`<button class="pill" data-w="hs" data-id="${x}" aria-pressed="${W.horas===x}">${x}h</button>`).join('')}</div></div>
+    <p class="wl">Em quais dias você pretende estudar?</p><p class="mut" style="font-size:15px;margin-top:-4px">${W.fmt==='ciclo'?'No ciclo não há disciplina fixa por dia, mas usamos esses dias para acompanhar sua constância.':'Distribuímos as disciplinas nesses dias.'}</p>
+    <div class="pills">${[1,2,3,4,5,6,0].map(w=>`<button class="pill" data-w="dia" data-id="${w}" aria-pressed="${W.dias.includes(w)}">${WD[w]}</button>`).join('')}</div>
+    <div class="info" style="display:block;margin-top:18px"><small class="mut" style="text-transform:uppercase">Média por dia de estudo</small><div style="font-size:24px;font-weight:800">${W.dias.length?fmtH(dm).replace(/^0/,''):'—'}</div><div class="mut">${W.horas}h divididas em ${W.dias.length} dias por semana</div></div>`}
+  if(pg==='sel'){ensureSel();const c=catObj(),rec=new Set((c.rec||c.dis).slice(0,recN(W.horas)));h+=`<h2 class="wq">Com quais disciplinas você quer começar?</h2><p class="wd">Com ${W.horas}h por semana, <b>${recN(W.horas)} disciplinas</b> é uma boa quantidade para começar. Já deixamos marcadas as recomendadas.</p><p style="margin:0 0 10px">${W.sel.length} de ${c.dis.length} selecionadas</p><p class="mut" style="text-transform:uppercase;font-size:13px">Disciplinas do edital</p>
+    ${c.dis.map((n,i)=>`<button class="ck" data-w="sel" data-id="${i}" aria-pressed="${W.sel.includes(n)}"><span class="bx">${W.sel.includes(n)?'✓':''}</span><span class="tag" style="background:${COLORS[i%COLORS.length]};min-height:30px"></span><span class="sp">${esc(n)}</span>${rec.has(n)?'<span class="chip">Recomendada</span>':''}</button>`).join('')}<p class="mut">As que ficarem de fora continuam no seu edital para você incluir quando quiser.</p>`}
+  if(pg==='dom'){const c=catObj();h+=`<h2 class="wq">Quanto você já conhece de cada disciplina?</h2><p class="wd">Quanto menos você domina, mais tempo a disciplina ganha no plano.</p>
+    ${W.sel.map(n=>{const v=W.dom[n]??2,i=c.dis.indexOf(n);return `<div class="lv"><h4><span class="tag" style="background:${COLORS[i%COLORS.length]};min-height:26px"></span>${esc(n)}</h4><div class="sc">${NIV.map((l,j)=>`${j?'<i></i>':''}<button data-w="dom" data-id="${i}" data-n="${j}" aria-pressed="${v===j}" aria-label="${l}">${v===j?'✓':''}</button>`).join('')}</div><div class="lb"><span>${NIV[0]}</span><b>${v>0&&v<4?NIV[v]:''}</b><span>${NIV[4]}</span></div></div>`}).join('')}`}
+  if(pg==='ini'){const t=today(),a=addD(t,1);h+=`<h2 class="wq">Quando você quer começar?</h2><p class="wd">Seu plano já sai com a primeira sessão de estudo marcada.</p>${oc(W.ini==='hoje','ini','hoje','Hoje - '+fmtBR(t))}${oc(W.ini==='amanha','ini','amanha','Amanhã - '+fmtBR(a))}
+    <div class="oc ${W.ini==='data'?'on':''}" data-w="ini" data-id="data" style="cursor:pointer"><b>Selecionar início</b><span class="rd" style="top:34px;${W.ini==='data'?'box-shadow:inset 0 0 0 5px var(--soft);background:var(--g)':''}"></span>${W.ini==='data'?`<input class="in" type="date" id="wIni" min="${t}" value="${esc(W.iniD)}" style="margin-top:12px">`:''}</div>`}
+  wz.innerHTML=h+'</div>';
+  ft.innerHTML=`<button class="btn" id="wNext" data-w="next" ${canNext()?'':'disabled'}>${pg==='ini'?'Criar meu plano':'Continuar'}</button>`;ft.classList.add('on');
+}
+function catList(){const f=norm(W.q),list=CAT.filter(c=>W.obj==='concurso'?!c.obj:c.obj===W.obj).filter(c=>!f||norm(c.nome+' '+c.cargo+' '+c.org).includes(f));
+  const ar=W.area&&!['Outra','Ainda não decidi'].includes(W.area)?list.filter(c=>c.area===W.area):list,show=ar.length?ar:list;
+  return (ar.length||!W.area||['Outra','Ainda não decidi'].includes(W.area)?'':`<p class="mut">Ainda não temos modelos da área ${esc(W.area)}. Veja outros ou monte o seu:</p>`)+show.map(c=>`<button class="oc" style="display:flex;gap:14px;align-items:center" data-w="cat" data-id="${c.id}"><span class="badge" style="background:${c.cor}">${esc(c.nome.slice(0,4))}</span><span class="sp"><b style="padding:0;font-size:17px">${esc(c.cargo||c.nome)}${c.ano?` (${c.ano})`:''}</b><small style="padding:0">${esc(c.org)} · ${c.dis.length} disciplinas${c.banca?' · '+esc(c.banca):''}</small></span></button>`).join('')+`<button class="oc" data-w="cat" data-id="custom"><b>Meu concurso não está na lista</b><small>Monte um plano personalizado</small></button>`}
+function wLoad(){
+  W.p='load';$('#wft').classList.remove('on');const c=catObj();
+  const steps=[`Criando seu plano para ${c.cargo||c.nome}`,`Organizando suas ${W.sel.length} disciplinas`,'Priorizando o que você menos domina',W.fmt==='semanal'?'Distribuindo as disciplinas na semana':'Montando a sequência do seu ciclo','Definindo suas metas semanais','Conferindo os últimos detalhes'];
+  const R=90,L=2*Math.PI*R;
+  $('#wz').innerHTML=`<div class="load"><svg width="220" height="220" viewBox="0 0 220 220"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/><circle id="lRing" cx="110" cy="110" r="${R}" fill="none" stroke="var(--g)" stroke-width="16" stroke-dasharray="${L}" stroke-dashoffset="${L}" transform="rotate(-90 110 110)"/><text id="lPct" x="110" y="124" text-anchor="middle" font-size="40" fill="currentColor">0%</text></svg><h2 style="font-size:28px;margin-top:22px">Montando seu plano</h2><p class="mut" style="font-size:18px;margin:4px 0 0">Isso leva só alguns segundos</p><ul id="lList">${steps.map(s=>`<li><i></i><span>${esc(s)}</span></li>`).join('')}</ul></div>`;
+  let p=0;const iv=setInterval(()=>{p=Math.min(100,p+2);const r=$('#lRing');if(!r){clearInterval(iv);return}r.setAttribute('stroke-dashoffset',L*(1-p/100));$('#lPct').textContent=p+'%';
+    document.querySelectorAll('#lList li').forEach((li,i)=>{if(p>=(i+1)*100/steps.length-1){li.classList.add('ok');li.querySelector('i').textContent='✓'}});
+    if(p>=100){clearInterval(iv);setTimeout(criarPlano,350)}},55);
+}
+function criarPlano(){
+  const c=catObj(),sel=new Set(W.sel),tot=W.horas*60,w=n=>[5,4,3,2,1][W.dom[n]??2],sw=W.sel.reduce((a,n)=>a+w(n),0);
+  let dis=c.dis.map((n,i)=>{const d=mkDis(n,libFor(n),i);d.ativo=sel.has(n);d.meta=d.ativo?Math.max(30,Math.round(tot*w(n)/sw/5)*5):60;d.dom=W.dom[n]??null;return d});
+  dis=[...dis.filter(d=>d.ativo).sort((a,b)=>w(b.nome)-w(a.nome)),...dis.filter(d=>!d.ativo)];
+  const ini=W.ini==='hoje'?today():W.ini==='amanha'?addD(today(),1):W.iniD;
+  const x={id:uid(),kind:'c',criado:Date.now(),nome:c.nome,cargo:c.cargo||'',ano:c.ano||null,banca:c.banca||'',cor:c.cor,prova:W.sabe?W.prova:'',metaSemana:tot,dias:W.dias.slice(),fmt:W.fmt,trab:W.trab,mom:W.mom,inicio:ini,cicloIni:pdate(ini).getTime(),voltas:0,modelo:W.cat!=='custom',dis};
+  put(x);activeId=x.id;ls.set('me_active',x.id);closeWiz();tab='inicio';ls.set('me_tab','inicio');render();scrollTo(0,0);toast('Seu plano está pronto!');
+}
+$('#wz').addEventListener('input',e=>{if(!W)return;const t=e.target;
+  if(t.id==='wQ'){W.q=t.value;$('#wList').innerHTML=catList();return}
+  if(t.id==='wCn')W.cn=t.value;if(t.id==='wCc')W.cc=t.value;if(t.id==='wProva')W.prova=t.value;if(t.id==='wIni')W.iniD=t.value;
+  const b=$('#wNext');if(b)b.disabled=!canNext()});
+function wClick(e){if(!W)return;const b=e.target.closest('[data-w]');if(!b||b.disabled)return;if(e.target.closest('input'))return;
+  const a=b.dataset.w,id=b.dataset.id,n=b.dataset.n;
+  switch(a){
+    case 'sair':closeWiz();render();return;
+    case 'next':if(W.p>=0&&!canNext())return;if(W.p>=0&&PAGES[W.p][0]==='ini'){wLoad();return}
+      if(W.p>=0&&PAGES[W.p][0]==='conc'&&(W.obj!=='concurso')){} W.p++;break;
+    case 'back':if(W.p===0){W.p=-1}else W.p--;break;
+    case 'obj':if(W.obj!==id){W.obj=id;W.cat='';W.sel=null;if(id==='oab'||id==='enem')W.cat=id;if(id==='outro')W.cat='custom'}break;
+    case 'area':W.area=id;break;
+    case 'cat':W.cat=id;W.sel=null;break;
+    case 'trocar':W.cat='';W.sel=null;W.q='';break;
+    case 'sabe':W.sabe=id==='1';break;
+    case 'mom':W.mom=id;for(const k in W.dom)delete W.dom[k];break;
+    case 'trab':W.trab=id;if(!W.seen.rot2)W.horas={integral:15,meio:20,livre:40}[id];break;
+    case 'fmt':W.fmt=id;break;
+    case 'h':W.horas=Math.max(1,Math.min(80,W.horas+(+id)));W.sel=W.seen.sel?W.sel:null;break;
+    case 'hs':W.horas=+id;W.sel=W.seen.sel?W.sel:null;break;
+    case 'dia':{const w=+id;W.dias=W.dias.includes(w)?W.dias.filter(x=>x!==w):[...W.dias,w];break}
+    case 'sel':{const nm=catObj().dis[+id];W.sel=W.sel.includes(nm)?W.sel.filter(x=>x!==nm):[...W.sel,nm];if(W.dom[nm]==null)W.dom[nm]=W.mom==='comecando'?1:2;break}
+    case 'dom':W.dom[catObj().dis[+id]]=+n;break;
+    case 'ini':if(e.target.closest('input'))return;W.ini=id;break;
+  }
+  const y=a==='next'||a==='back'?0:scrollY0();rw();if(a==='next'||a==='back')$('#wz').scrollTo(0,0);else $('#wz').scrollTop=y;
+}
+const scrollY0=()=>$('#wz').scrollTop;
+$('#wz').addEventListener('click',wClick);$('#wft').addEventListener('click',wClick);
+
+/* ---------- ações ---------- */
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='rTema'||t.id==='rTxt'){rd[t.id==='rTema'?'tema':'texto']=t.value;ls.set('me_red',rd);const k=$('#rCount');if(k)k.textContent=words(rd.texto)+' palavras · cerca de '+Math.ceil(rd.texto.length/70)+' linhas'}});
+document.addEventListener('change',e=>{const c=act(),t=e.target;if(!c||t.closest('#wz'))return;
+  if(t.id==='pSel'){if(t.value==='__novo'){t.value=c.id;openWiz()}else setActive(t.value);return}
+  if(t.id==='tDis'){tmr.did=t.value;tmr.tid=null;saveT();render()}
+  if(t.id==='tTop'){tmr.tid=t.value||null;saveT()}
+  if(t.id==='tTipo'){tmr.tipo=t.value;saveT()}
+  if(t.id==='sDis'){const dd=disOf(c,t.value);$('#sTop').innerHTML='<option value="">— Sem tópico específico —</option>'+dd.top.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}
+  if(t.id==='qDis'){qz.did=t.value;qz.tid='';render()}
+  if(t.id==='bkFile'&&t.files&&t.files[0]){t.files[0].text().then(x=>{$('#bkIn').value=x;toast('Arquivo carregado. Toque em Importar.')});return}
+  if(t.id==='aSel'){aDis=t.value;render();return}
+  if(t.dataset.up!==undefined&&t.files&&t.files[0]){const f=t.files[0],did=t.dataset.up,tid=t.dataset.ut||null;if(f.type!=='application/pdf'){toast('Envie um arquivo PDF');return}if(f.size>32*1048576){toast('O arquivo passa de 32 MB');return}
+    const msg=$('#upMsg');if(msg)msg.textContent='Enviando…';assets.upload(f).then(r=>{put({id:uid(),kind:'m',cid:c.id,did,tid,aid:r.id,nome:f.name,size:r.sizeBytes||f.size,ts:Date.now()});toast('PDF salvo');render()}).catch(err=>{if(msg)msg.textContent='';toast(err&&err.message?err.message:'Não consegui enviar o arquivo')});return}
+  if(t.id==='qTop')qz.tid=t.value;if(t.id==='qBanca')qz.banca=t.value;
+  if(t.dataset.a==='topOk'){const d=disOf(c,t.dataset.id),x=d.top.find(y=>y.id===t.dataset.n);x.ok=t.checked;put(c);render()}
+});
+document.addEventListener('click',e=>{
+  if(e.target.closest('#wz,#wft'))return;
+  const tb=e.target.closest('[data-tab]');if(tb){if(tb.dataset.tab==='mais'){verMais();return}setTab(tb.dataset.tab);return}
+  const b=e.target.closest('[data-a]');if(!b||b.type==='checkbox'||b.disabled||b.tagName==='LABEL')return;
+  const a=b.dataset.a,id=b.dataset.id,n=b.dataset.n,c=act();e.preventDefault();
+  switch(a){
+    case 'close':close();break;
+    case 'tab':setTab(id);break;
+    case 'verMais':verMais();break;
+    case 'ir':close();setTab(id);break;
+    case 'novoPlano':openWiz();break;
+    case 'abrir':setActive(id);break;
+    case 'editConc':mConc(docs.get(id));break;
+    case 'salvarConc':{const x=docs.get(id),nm=$('#fNome').value.trim();if(!nm)break;Object.assign(x,{nome:nm,cargo:$('#fCargo').value.trim(),banca:$('#fBanca').value.trim(),prova:$('#fProva').value});put(x);close();toast('Plano atualizado');render();break}
+    case 'apagarConc':{const x=docs.get(id);confirmBox(`Excluir o plano “${esc(label(x))}” e todos os registros dele? Isso não pode ser desfeito.`,()=>{for(const s of sessoes(id))del(s.id);for(const s of erros(id))del(s.id);del(id);if(activeId===id)activeId=null;toast('Plano excluído');if(!concursos().length)openWiz()});break}
+    case 'copiarFrase':{const f=FRASES[Math.floor(Date.now()/864e5)%FRASES.length];navigator.clipboard?.writeText(f).then(()=>toast('Frase copiada'),()=>toast('Não consegui copiar'));break}
+    case 'criarProva':modal(`<h2>Data da prova</h2><label class="f" for="pv">Quando é a prova?</label><input class="in" type="date" id="pv" value="${esc(c.prova||'')}"><div class="row" style="margin-top:16px"><button class="btn" data-a="salvarProva">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button>${c.prova?'<span class="sp"></span><button class="btn ghost" data-a="limparProva">Remover</button>':''}</div>`);break;
+    case 'salvarProva':c.prova=$('#pv').value;put(c);close();render();break;
+    case 'limparProva':c.prova='';put(c);close();render();break;
+    case 'sub':sub=id;render();break;
+    case 'modo':tmr.mode=id;tmr.phase='foco';saveT();render();break;
+    case 'tgt':tmr.target=(+id)*60000;saveT();render();break;
+    case 'iniciar':if(tmr.mode==='pomo'&&tmr.phase==='pausa'){tmr.phase='foco'}tmr.cid=c.id;tmr.did=$('#tDis')?.value||tmr.did;tmr.tid=$('#tTop')?.value||null;tmr.run=true;tmr.start=Date.now();saveT();render();break;
+    case 'pausar':tmr.acc=tmrMs();tmr.run=false;saveT();render();break;
+    case 'parar':if(tmr.run){tmr.acc=tmrMs();tmr.run=false;saveT();render()}abrirSalvar(c);break;
+    case 'descartar':confirmBox('Descartar o tempo cronometrado?',()=>resetT(c,tmr.did),'Descartar');break;
+    case 'irOutro':setActive(tmr.cid);break;
+    case 'estudarDis':if(tmr.run||tmr.acc){if(tmr.cid===c.id&&tmr.did===id){sub='crono';setTab('estudo');break}toast('Finalize o cronômetro atual primeiro');sub='crono';setTab('estudo');break}resetT(c,id);sub='crono';setTab('estudo');break;
+    case 'salvarSes':{const min=parseInt($('#sMin').value,10);if(!(min>0)){$('#sMin').focus();toast('Informe os minutos');break}
+      const s={id:uid(),kind:'s',cid:c.id,did:$('#sDis').value,tid:$('#sTop').value||null,min,data:$('#sData').value||today(),ts:Date.now(),tipo:$('#sTipo').value,certas:$('#sC').value,erradas:$('#sE').value,paginas:$('#sP').value.trim(),nota:$('#sNota').value.trim(),revs:{}};
+      put(s);if(formState.rev){const o=docs.get(formState.rev.sid);if(o){o.revs={...(o.revs||{}),[formState.rev.n]:true};put(o)}}
+      if($('#sOk').checked&&s.tid){const d=disOf(c,s.did),t=d&&d.top.find(x=>x.id===s.tid);if(t){t.ok=true;put(c)}}
+      if(formState.fromTimer)resetT(c,s.did);formState={};close();toast('Estudo registrado: '+fmtS(min));render();break}
+    case 'revisar':{const s=docs.get(id);if(tmr.run||tmr.acc){toast('Finalize o cronômetro atual primeiro');setTab('estudo');break}resetT(c,s.did);Object.assign(tmr,{tid:s.tid,tipo:'revisao',rev:{sid:id,n:+n},run:true,start:Date.now()});saveT();sub='crono';setTab('estudo');break}
+    case 'revOk':{const s=docs.get(id);s.revs={...(s.revs||{}),[n]:true};put(s);toast('Revisão concluída');render();break}
+    case 'sesDel':confirmBox('Apagar este registro de estudo?',()=>del(id));break;
+    case 'recomecar':confirmBox('Começar uma nova volta do ciclo? O tempo da volta atual é zerado (o histórico continua).',()=>{c.cicloIni=Date.now();c.voltas=(c.voltas||0)+1;put(c);toast('Nova volta iniciada')},'Recomeçar');break;
+    case 'replanejar':mReplan(c);break;
+    case 'rDia':b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');break;
+    case 'salvarReplan':{const h=parseFloat($('#rH').value);if(h>0)c.metaSemana=Math.round(h*60);const ds=[...document.querySelectorAll('#rD [aria-pressed=true]')].map(x=>+x.dataset.id);if(ds.length)c.dias=ds;
+      for(const d of c.dis){const ck=document.querySelector(`[data-rd="${d.id}"]`),mm=document.querySelector(`[data-rm="${d.id}"]`);if(ck)d.ativo=ck.checked;if(mm)d.meta=Math.max(10,parseInt(mm.value,10)||60)}put(c);close();toast('Plano atualizado');render();break}
+    case 'fmt':c.fmt=id;put(c);render();break;
+    case 'verTop':openDis.has(id)?openDis.delete(id):openDis.add(id);render();break;
+    case 'novaDis':mDis(c);break;
+    case 'editDis':mDis(c,disOf(c,id));break;
+    case 'salvarDis':{const nm=$('#dNome').value.trim();if(!nm){$('#dNome').focus();break}const meta=Math.max(10,parseInt($('#dMeta').value,10)||60),peso=$('#dPeso').value.trim(),at=$('#dAt').checked;
+      if(id)Object.assign(disOf(c,id),{nome:nm,meta,peso,ativo:at});else{const tl=splitLines($('#dTop').value);const d=mkDis(nm,tl.length?tl:libFor(nm),c.dis.length);Object.assign(d,{meta,peso,ativo:at});c.dis.push(d);openDis.add(d.id)}
+      put(c);close();render();break}
+    case 'apagarDis':{const d=disOf(c,id);confirmBox(`Excluir a disciplina “${esc(d.nome)}”? Os registros dela continuam no histórico.`,()=>{c.dis=c.dis.filter(x=>x.id!==id);put(c)});break}
+    case 'addTop':modal(`<h2>Adicionar tópicos</h2><p class="mut">Um por linha. Dá para colar a lista inteira do edital.</p><textarea class="in" id="aTop"></textarea><div class="row" style="margin-top:14px"><button class="btn" data-a="salvarTop" data-id="${id}">Adicionar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);break;
+    case 'salvarTop':{const d=disOf(c,id),l=splitLines($('#aTop').value);d.top.push(...l.map(x=>({id:uid(),n:x,ok:false})));put(c);close();toast(l.length+' tópico(s) adicionado(s)');render();break}
+    case 'topDel':{const d=disOf(c,id);d.top=d.top.filter(x=>x.id!==n);put(c);render();break}
+    case 'completar':{let k=0;for(const d of c.dis)for(const nm of libFor(d.nome))if(!d.top.find(t=>norm(t.n)===norm(nm))){d.top.push({id:uid(),n:nm,ok:false});k++}put(c);toast(k+' tópicos adicionados');render();break}
+    case 'mais':histN+=25;render();break;
+    case 'abrirAula':aRef={did:id,tid:n};aErr='';aView='pronta';if(tts&&ttsSt!=='idle')tts.stop();tab='aula';render();scrollTo(0,0);break;
+    case 'gerarAula':gerarAula(c);break;
+    case 'cancelAula':if(aAbort)aAbort.abort();aLoad=null;render();break;
+    case 'aView':aView=id;if(tts&&ttsSt!=='idle')tts.stop();render();break;
+    case 'ouvir':{const dd=disOf(c,aRef.did),tt=dd&&dd.top.find(x=>x.id===aRef.tid),a=aulaDoc(aRef.tid),P=dd&&tt?ready(dd,tt):null,AA=aView==='pronta'&&P?P:(a&&a.aula)||P;if(!tts||!AA)break;tts.speak(aulaLines(AA).map(l=>({...l,rate:aRate}))).catch(err=>{if(err&&err.code==='rate_limited')toast('Aguarde um pouco e tente de novo');else if(err&&err.code==='not_granted')toast('O áudio foi desativado');});break}
+    case 'pauAudio':tts&&tts.pause();break;
+    case 'resAudio':tts&&tts.resume();break;
+    case 'stopAudio':tts&&tts.stop();break;
+    case 'rate':aRate=aRate>=1.5?1:+(aRate+0.25).toFixed(2);if(tts&&ttsSt!=='idle')tts.setRate(aRate);updPlayer();break;
+    case 'estudarTop':{if(tmr.run||tmr.acc){toast('Finalize o cronômetro atual primeiro');sub='crono';setTab('estudo');break}resetT(c,aRef.did);tmr.tid=aRef.tid;saveT();sub='crono';setTab('estudo');break}
+    case 'okTop':{const d=disOf(c,aRef.did),t=d&&d.top.find(x=>x.id===aRef.tid);if(t){t.ok=!t.ok;put(c);render()}break}
+    case 'questoesTop':qz.cid=c.id;qz.did=aRef.did;qz.tid=aRef.tid;qz.st='idle';qz.banca=qz.banca||BANCAS.find(x=>norm(c.banca||'').includes(norm(x)))||'FCC';setTab('questoes');break;
+    case 'addLink':{const u=safeUrl($('#lkU').value.trim());if(!u){toast('Cole um link que comece com https://');break}const d=disOf(c,aRef.did),t=d.top.find(x=>x.id===aRef.tid);t.links=[...(t.links||[]),{u,t:$('#lkT').value.trim()}];put(c);toast('Vídeo salvo');render();break}
+    case 'delLink':{const d=disOf(c,aRef.did),t=d.top.find(x=>x.id===aRef.tid);t.links=(t.links||[]).filter((_,i)=>i!==+id);put(c);render();break}
+    case 'delPdf':{const m=docs.get(id);confirmBox(`Apagar o arquivo “${esc(m.nome)}”?`,()=>{if(assets)assets.delete(m.aid).catch(()=>{});del(id)});break}
+    case 'abrirPdf':abrirPdf(id);break;
+    case 'edAtualizar':atualizarEditais(true);break;
+    case 'cfSalvar':{const v=$('#cfKey').value.trim();if(v){if(!/^sk-ant-/.test(v)){toast('A chave deve começar com sk-ant-');break}ls.set('me_ai_key',v)}ls.set('me_ai_model',$('#cfModel').value);samp=AI.key?makeSamp():null;toast('Configurações salvas');render();break}
+    case 'cfApagar':confirmBox('Apagar a chave de IA deste aparelho?',()=>{try{localStorage.removeItem('me_ai_key')}catch(e){}samp=null},'Apagar');break;
+    case 'cfTestar':{const m=$('#cfMsg');m.textContent='Testando…';samp('Responda apenas: OK',{maxTokens:10}).then(()=>{m.textContent='Funcionando!';m.style.color='var(--g2)'},e=>{m.textContent=aiErr(e);m.style.color='var(--co)'});break}
+    case 'bkBaixar':{const data=JSON.stringify({app:'meus-estudos',v:1,em:new Date().toISOString(),docs:[...docs.values()].filter(d=>BK.includes(d.kind))});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='meus-estudos-copia-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Arquivo baixado');break}
+    case 'qN':qz.n=+id;render();break;
+    case 'qSrc':qz.src=id;if(qz.st==='error')qz.st='idle';render();break;
+    case 'bancoQ':bancoQ(c);break;
+    case 'simN':simCfg.n=+id;simCfg.min=Math.max(30,Math.min(270,simCfg.n*3));render();break;
+    case 'simT':simCfg.min=+id;render();break;
+    case 'simStart':simStart(c);break;
+    case 'simResp':sim.ans[sim.i]=+id;saveSim();if(sim.i<sim.qs.length-1){sim.i++;saveSim()}render();break;
+    case 'simGo':{const k=+id;if(k>=0&&k<sim.qs.length){sim.i=k;saveSim();render()}break}
+    case 'simFim':{const f=sim.qs.length-Object.keys(sim.ans).length;confirmBox(f?`Ainda faltam ${f} questões sem resposta. Finalizar mesmo assim?`:'Finalizar e ver o resultado?',()=>simFinish(c),'Finalizar');break}
+    case 'simDesistir':confirmBox('Desistir deste simulado? Nada será salvo.',()=>{sim=null;saveSim()},'Desistir');break;
+    case 'simNovo':sim=null;saveSim();render();break;
+    case 'tafTreino':modal(`<h2>Treino feito</h2><label class="f" for="twT">Tipo</label><select class="in" id="twT"><option>Corrida</option><option>Força</option><option>Corrida + força</option><option>Caminhada</option><option>Outro</option></select><div class="g2"><div><label class="f" for="twM">Minutos</label><input class="in" type="number" min="1" id="twM" value="40"></div><div><label class="f" for="twD">Data</label><input class="in" type="date" id="twD" value="${today()}"></div></div><label class="f" for="twO">Observação</label><input class="in" id="twO" placeholder="Ex.: 3 km em 20 min"><div class="row" style="margin-top:14px"><button class="btn" data-a="tafTreinoOk">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);break;
+    case 'tafTreinoOk':put({id:uid(),kind:'tafw',tipo:$('#twT').value,min:Math.max(1,parseInt($('#twM').value,10)||30),data:$('#twD').value||today(),obs:$('#twO').value.trim(),ts:Date.now()});close();toast('Treino registrado');render();break;
+    case 'tafDel':confirmBox('Apagar este treino?',()=>del(id));break;
+    case 'tafReg':{const p=tafCfg().provas.find(x=>x.id===id);modal(`<h2>${esc(p.nome)}</h2><label class="f" for="tlV">Resultado (${esc(p.un)})</label><input class="in" type="number" step="0.1" min="0" id="tlV" inputmode="decimal"><label class="f" for="tlD">Data</label><input class="in" type="date" id="tlD" value="${today()}"><div class="row" style="margin-top:14px"><button class="btn" data-a="tafRegOk" data-id="${id}">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);break}
+    case 'tafRegOk':{const v=parseFloat($('#tlV').value);if(!(v>=0)){toast('Informe o resultado');break}put({id:uid(),kind:'tafl',pid:id,val:v,data:$('#tlD').value||today(),ts:Date.now()});close();toast('Resultado salvo');render();break}
+    case 'tafMeta':{const p=tafCfg().provas.find(x=>x.id===id);modal(`<h2>Meta: ${esc(p.nome)}</h2><p class="mut">Coloque o índice mínimo do seu edital (${esc(p.un)}). ${p.maior?'Quanto maior, melhor.':'Quanto menor, melhor.'}</p><input class="in" type="number" step="0.1" min="0" id="tmV" value="${esc(p.meta)}"><div class="row" style="margin-top:14px"><button class="btn" data-a="tafMetaOk" data-id="${id}">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);break}
+    case 'tafMetaOk':{const cfg=JSON.parse(JSON.stringify(tafCfg()));const p=cfg.provas.find(x=>x.id===id);p.meta=$('#tmV').value;put(cfg);close();render();break}
+    case 'fcStart':{const due=fcCards(c).filter(x=>x.due<=today());fc={cid:c.id,list:shuffle(due).slice(0,30),i:0,show:false};render();break}
+    case 'fcVirar':fc.show=true;render();break;
+    case 'fcSair':fc=null;render();break;
+    case 'fcG':{const x=fc.list[fc.i],g=+id;let box=x.box||0;box=g===0?0:g===1?box:box+1;const next=addD(today(),g===0?1:FINT[Math.min(box,FINT.length-1)]);
+      if(x.k==='a')put({id:x.id,kind:'fc',cid:c.id,tid:x.t.id,box,next});else put({...x.u,box,next});fc.i++;fc.show=false;if(fc.i>=fc.list.length){fc=null;toast('Revisão concluída!')}render();break}
+    case 'fcNovo':modal(`<h2>Novo cartão</h2><label class="f" for="fcF">Frente (pergunta)</label><textarea class="in" id="fcF" style="min-height:80px" placeholder="Ex.: Prazo do inquérito com indiciado preso?"></textarea><label class="f" for="fcV">Verso (resposta)</label><textarea class="in" id="fcV" style="min-height:80px" placeholder="Ex.: 10 dias (art. 10 do CPP)"></textarea><div class="row" style="margin-top:14px"><button class="btn" data-a="fcNovoOk">Salvar</button><button class="btn ghost" data-a="close">Cancelar</button></div>`);break;
+    case 'fcNovoOk':{const f=$('#fcF').value.trim(),v=$('#fcV').value.trim();if(!f||!v){toast('Preencha frente e verso');break}put({id:uid(),kind:'fcu',cid:c.id,frente:f,verso:v,box:0,next:today()});close();render();break}
+    case 'fcDel':confirmBox('Apagar este cartão?',()=>del(id));break;
+    case 'redSortear':{rd.tema=TEMAS[Math.floor(Math.random()*TEMAS.length)];ls.set('me_red',rd);render();break}
+    case 'redCorrigir':corrigir(c);break;
+    case 'redAbrir':rOpen=id;render();scrollTo(0,0);break;
+    case 'redFechar':rOpen=null;render();break;
+    case 'bkCopiar':{const data=JSON.stringify({app:'meus-estudos',v:1,em:new Date().toISOString(),docs:[...docs.values()].filter(d=>BK.includes(d.kind))});navigator.clipboard?.writeText(data).then(()=>toast('Dados copiados. Cole num lugar seguro.'),()=>toast('Não consegui copiar'));break}
+    case 'bkImportar':{let o;try{o=JSON.parse($('#bkIn').value)}catch(e){toast('Texto inválido');break}const L=(o&&Array.isArray(o.docs))?o.docs:Array.isArray(o)?o:null;if(!L){toast('Texto inválido');break}
+      const ok=L.filter(d=>d&&typeof d==='object'&&typeof d.id==='string'&&d.id.length<80&&BK.includes(d.kind));confirmBox(`Importar ${ok.length} registros?`,()=>{ok.forEach(d=>put(d));toast(ok.length+' registros importados')},'Importar');break}
+    case 'gerar':gerar(c);break;
+    case 'qCancel':if(qAbort)qAbort.abort();qz.st='idle';render();break;
+    case 'resp':{const i=+id,j=+n,q=qz.qs[i];if(qz.ans[i]!=null)break;qz.ans[i]=j;
+      if(j!==q.correta&&!q.eid)put({id:uid(),kind:'e',cid:c.id,did:q.did,tid:q.tid,banca:q.banca,ts:Date.now(),q:{enunciado:q.enunciado,alternativas:q.alternativas,correta:q.correta,comentario:q.comentario,ce:!!q.ce}});
+      if(j===q.correta&&q.eid)del(q.eid);render();break}
+    case 'refazer':qz.qs=erros(c.id).slice(0,10).map(x=>({...x.q,did:x.did,tid:x.tid,banca:x.banca,eid:x.id}));qz.ans={};qz.modo='erros';qz.st='ready';qz.saved=false;qz.start=Date.now();render();break;
+    case 'qSalvar':salvarQz(c);break;
+  }
+});
+
+render();
+initStore();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
